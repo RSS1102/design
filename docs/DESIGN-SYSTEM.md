@@ -96,7 +96,7 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | 主题深     | `--color-accent-strong` | `#4c6497` | **唯一可用于文字的强调色**；全表面 ≥ 4.5:1（最差 frost 4.63）             |
 | 主题洗     | `--color-accent-wash`   | `#f0f3fa` | 选中底、标签底、`::selection`                                              |
 | 主题线     | `--color-accent-line`   | `#d5def0` | kicker 前短横线、引线                                                      |
-| 主题按     | `--color-accent-active` | `#3f547f` | 按下态预留，当前无消费者                                                  |
+| 主题按     | `--color-accent-active` | `#3f547f` | `.folio-btn--accent` 的 hover 加深态                                      |
 | 危险       | `--color-danger`        | `#b91c1c` | 经 `--state-danger` 消费；纸面 6.47                                        |
 | 警告       | `--color-warning`       | `#854d0e` | 经 `--state-warning` 消费；纸面 6.85                                       |
 | 成功       | `--color-success`       | `#166534` | 经 `--state-success` 消费；纸面 7.13                                       |
@@ -182,7 +182,7 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | `--edge` / `--edge-strong`                                                           | line / line-strong                                      | 实线 / 强分隔                             | 有                                      |
 | `--edge-frost`                                                                       | `color-mix(in srgb, frost 72% + ink 8%)`                | 纸面外框、浮层描边                        | 有                                      |
 | `--edge-hairline`                                                                    | `color-mix(in srgb, line 30% + transparent)`            | L3 弱线：辅助区卡片壳、标签药丸描边       | 有                                      |
-| `--accent` / `--accent-soft` / `--accent-strong` / `--accent-wash` / `--accent-line` | 见 §3.1                                                 | 交互与强调                                | 有                                      |
+| `--accent` / `--accent-soft` / `--accent-strong` / `--accent-wash` / `--accent-line` / `--accent-active` | 见 §3.1                                       | 交互与强调                                | 有                                      |
 | `--state-danger`                                                                     | `--color-danger`                                        | 危险状态                                  | 有                                      |
 | `--state-warning`                                                                    | `--color-warning`                                       | 警告状态                                  | 有                                      |
 | `--state-success`                                                                    | `--color-success`                                       | 成功状态                                  | 有                                      |
