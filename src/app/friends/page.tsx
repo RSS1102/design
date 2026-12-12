@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import { Container } from '@/components/ui/container'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader, SectionHeading } from '@/components/ui/page-header'
+import { getThemeConfig } from '@/core/config/theme'
 import { requireFeature } from '@/core/registry/guard'
 import { ExpiredFriendItem, FriendCard } from '@/features/friends/friend-card'
 import { FriendApplication } from '@/features/friends/friend-application'
 import { listExpiredFriendLinks, listFriendLinks } from '@/lib/api'
+import { renderMarkdown } from '@/lib/content/markdown'
 import { t, tf } from '@/lib/i18n/dictionary'
 import { getLocale } from '@/lib/i18n/server'
 import { loadSiteContext } from '@/lib/site'
@@ -22,10 +24,17 @@ export default async function FriendsPage() {
   requireFeature('friends')
 
   const locale = await getLocale()
-  const [links, expiredLinks, siteContext] = await Promise.all([
-    listFriendLinks(),
-    listExpiredFriendLinks(),
-    loadSiteContext(),
+  const [theme, siteContext] = await Promise.all([getThemeConfig(), loadSiteContext()])
+
+  // 可见状态来自主题配置的白名单（默认 [pass, expired]）；审核中 / 屏蔽 / 拒绝
+  // 只有在前两者之外的配置里被点名才可能出现，且屏蔽 / 拒绝永远无法被点名。
+  const { announcement, visibleStates } = theme.friends
+  const [links, expiredLinks, announcementHtml] = await Promise.all([
+    listFriendLinks(visibleStates),
+    listExpiredFriendLinks(visibleStates),
+    // 公告走与文章完全相同的服务端 Markdown 管线（含 sanitize 白名单），
+    // 这里只取 HTML；TOC 对一段公告没有意义。
+    announcement ? renderMarkdown(announcement, locale).then((rendered) => rendered.html) : null,
   ])
 
   return (
@@ -76,7 +85,8 @@ export default async function FriendsPage() {
         </section>
       ) : null}
 
-      <FriendApplication siteIdentity={siteContext.identity} />
+      {/* 公告交给申请区块渲染：它落在虚线之下、「交换友链」小标题之上 */}
+      <FriendApplication siteIdentity={siteContext.identity} announcementHtml={announcementHtml} />
     </Container>
   )
 }

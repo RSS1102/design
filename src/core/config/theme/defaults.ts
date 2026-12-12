@@ -1,5 +1,5 @@
 import { HOME_RECENT_ARTICLES, HOME_RECENT_DIARIES } from '../site'
-import type { ThemeConfig } from './types'
+import type { FriendLinkVisibleState, ThemeConfig } from './types'
 
 /**
  * Theme 配置默认值
@@ -97,6 +97,22 @@ export const HERO_TEMPLATE_CLASS_MAX = 256
 /** Hero 描述文字长度上限 */
 export const HERO_DESCRIPTION_MAX = 256
 
+/**
+ * 友链页公告的长度上限（字符数，按 UTF-16 code unit 计）。
+ *
+ * 超过上限**整字段丢弃**而不是截断：截断一段 Markdown 会产出半个列表、
+ * 半个链接或没闭合的代码块，比没有公告更糟。8192 已经远超「公告」该有的篇幅。
+ */
+export const FRIEND_ANNOUNCEMENT_MAX = 8192
+
+/**
+ * 未配置 `friends.visibleStates` 时的白名单。
+ *
+ * 与改动前的线上行为逐条一致：主列表只显示已通过（`pass`），已过期（`expired`）
+ * 单开一节列在下方；审核中 / 屏蔽 / 拒绝都不出现。
+ */
+export const DEFAULT_FRIEND_VISIBLE_STATES: FriendLinkVisibleState[] = ['pass', 'expired']
+
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   site: { favicon: null },
   footer: {
@@ -127,6 +143,11 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
     label: '赞赏',
     qrcode: [],
     pagesUrl: null,
+  },
+  friends: {
+    // 默认没有公告：不配置时页面上不会多出一个空盒子
+    announcement: null,
+    visibleStates: [...DEFAULT_FRIEND_VISIBLE_STATES],
   },
   bandevtool: { enabled: false },
 }

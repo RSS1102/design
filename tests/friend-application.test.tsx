@@ -99,38 +99,7 @@ describe('FriendApplication', () => {
     expect(screen.queryByRole('button', { name: '和我做朋友吧!' })).toBeNull()
   })
 
-  it('copies this site as an MX friend-link payload', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => jsonResponse({ status: 'ok', canApply: true })),
-    )
-
-    render(<FriendApplication siteIdentity={SITE_IDENTITY} />)
-
-    fireEvent.click(await screen.findByRole('button', { name: '复制本站友链信息' }))
-
-    expect(writeText).toHaveBeenCalledWith(
-      JSON.stringify(
-        {
-          author: 'Example Owner',
-          name: 'Example Site',
-          url: 'https://example.com',
-          avatar: 'https://example.com/avatar.png',
-          description: 'A personal site',
-        },
-        null,
-        2,
-      ),
-    )
-    expect(await screen.findByText('已复制 MX 友链数据，可粘贴到你的友链配置中。')).toBeTruthy()
-  })
-
-  it('links the site name to the site URL and offers copy/download for the avatar', async () => {
+  it('links the site name to the site URL and offers download/copy for the avatar', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -149,9 +118,13 @@ describe('FriendApplication', () => {
     // 地址不再单独摊开一行
     expect(screen.queryByText('https://example.com')).toBeNull()
 
-    // 头像：复制与下载两个动作
+    // 头像：下载为主、复制为辅；复制是纯图标按钮，可见文字只有 sr-only 的无障碍名
     const copyButton = screen.getByRole('button', { name: '复制' })
-    const downloadLink = screen.getByRole('link', { name: '下载' })
+    const visibleText = [...copyButton.childNodes].some(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+    )
+    expect(visibleText).toBe(false)
+    const downloadLink = screen.getByRole('link', { name: '下载头像' })
     expect(downloadLink.getAttribute('href')).toBe('https://example.com/avatar.png')
 
     fireEvent.click(copyButton)
@@ -160,11 +133,6 @@ describe('FriendApplication', () => {
   })
 
   it('falls back to the MX site icon when the owner avatar is unavailable', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    })
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => jsonResponse({ status: 'ok', canApply: true })),
@@ -176,20 +144,10 @@ describe('FriendApplication', () => {
     }
     render(<FriendApplication siteIdentity={siteWithoutOwnerAvatar} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: '复制本站友链信息' }))
-
-    expect(writeText).toHaveBeenCalledWith(
-      JSON.stringify(
-        {
-          author: 'Example Owner',
-          name: 'Example Site',
-          url: 'https://example.com',
-          avatar: 'https://example.com/icon.png',
-          description: 'A personal site',
-        },
-        null,
-        2,
-      ),
-    )
+    // 头像缺失时下载链接回退到 MX 站点图标
+    const downloadLink = await screen.findByRole('link', { name: '下载头像' })
+    expect(downloadLink.getAttribute('href')).toBe('https://example.com/icon.png')
+    // 「复制本站友链信息」按钮已移除
+    expect(screen.queryByRole('button', { name: '复制本站友链信息' })).toBeNull()
   })
 })
