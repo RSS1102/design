@@ -119,9 +119,10 @@
   }
 }
 
+/* 与订阅弹窗同一套表单流：统一 20px 间距（gap-5），不按字段大小拉开差别 */
 .friend-application__fields {
   display: grid;
-  gap: 0.75rem;
+  gap: 1.25rem;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -140,9 +141,10 @@
   resize: vertical;
 }
 
+/* 提交按钮落右下角，和订阅弹窗的 justify-end 一致 */
 .friend-application__submit-row {
   display: grid;
-  justify-items: start;
+  justify-items: end;
   gap: 0.75rem;
   margin-top: 1rem;
 }
