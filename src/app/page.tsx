@@ -128,13 +128,15 @@ export default async function HomePage() {
   const socials = theme.social.enabled ? toSocialItems(theme.social) : []
   const name = owner?.name ?? siteTitle(identity)
 
-  // 「更多」区块固定是「喜欢本站 + 订阅」两个内置入口，不读主题配置。
-  // 两者都属于交互能力，模块关闭时整行不渲染，也不发多余的探测请求。
-  const showMore = isInteractionEnabled()
-  const siteLikeCount = showMore ? await getSiteLikeCount() : null
+  // 「更多」区块里的点赞 / 订阅是内置入口，只有交互模块开启时才取数：
+  // 模块关闭时不发这两条探测请求（自定义链接仍然展示）。
+  const interactionsOn = isInteractionEnabled()
+  const siteLikeCount = interactionsOn ? await getSiteLikeCount() : null
+  const subscribeOptions = interactionsOn ? await readSubscribeOptions(theme.social) : null
 
-  // 订阅弹窗需要完整的订阅选项（邮件类型 + 频道），与 More 区块的订阅入口共享
-  const subscribeOptions = showMore ? await readSubscribeOptions(theme.social) : null
+  // 有内置入口（交互开启）或有自定义链接时这一行才存在
+  const moreLinks = theme.homepage.more.items
+  const showMore = interactionsOn || moreLinks.length > 0
 
   return (
     <Container>
@@ -277,7 +279,12 @@ export default async function HomePage() {
             as="div"
             rail={<SectionHeading title={t(locale, 'home.more')} className={RAIL_HEADING} />}
           >
-            <HomeMore siteLikeCount={siteLikeCount} subscribeOptions={subscribeOptions} />
+            <HomeMore
+              items={moreLinks}
+              interactionsEnabled={interactionsOn}
+              siteLikeCount={siteLikeCount}
+              subscribeOptions={subscribeOptions}
+            />
           </IndexSection>
         </section>
       ) : null}

@@ -1,5 +1,11 @@
 import { normalizeCustomCssList } from './css-url'
-import { parseIconStylesheets, parseSocialItems, safeSocialUrl } from './social'
+import {
+  parseIconStylesheets,
+  parseSocialIcon,
+  parseSocialItems,
+  safeSocialColor,
+  safeSocialUrl,
+} from './social'
 import {
   DONATE_LABEL_MAX,
   DONATE_NAME_MAX,
@@ -16,6 +22,8 @@ import {
   HERO_TEMPLATE_TEXT_MAX,
   HOME_LIMIT_MAX,
   HOME_LIMIT_MIN,
+  HOME_MORE_ITEM_MAX,
+  HOME_MORE_TITLE_MAX,
   SINCE_MIN,
   cloneDefaultThemeConfig,
 } from './defaults'
@@ -30,6 +38,8 @@ import type {
   ThemeHero,
   ThemeHeroTitleElement,
   ThemeHomepage,
+  ThemeHomepageMore,
+  ThemeHomepageMoreItem,
   ThemeHomepageSection,
   ThemeIcp,
   ThemeSocial,
@@ -355,14 +365,49 @@ export function parseHomepage(value: unknown, fallback: ThemeHomepage): ThemeHom
     profile: parseHomepageSection(source.profile, fallback.profile),
     articles: parseHomepageSection(source.articles, fallback.articles),
     notes: parseHomepageSection(source.notes, fallback.notes),
+    more: parseHomepageMore(source.more, fallback.more),
     hero: parseHero(source.hero),
   }
 }
 
-/*
- * 首页底部的「喜欢本站 + 订阅」不在这里解析：那两个入口是组件内置的固定按钮，
- * 没有配置读取路径，所以旧配置里的 `homepage.more` 段会被整体忽略
- * （解析器只读自己认识的键）。
+/* ── homepage.more ─────────────────────────────────────────── */
+
+/**
+ * 只解析自定义链接。
+ *
+ * 点赞 / 订阅是组件内置的固定入口，配置里写它们没有任何意义——老配置里
+ * `type: like` 这类条目没有 `url`，会在下面被 `safeNavHref` 判掉，
+ * 属「不兼容旧配置」而不是「悄悄当成链接」。
+ */
+function parseHomepageMoreItem(value: unknown): ThemeHomepageMoreItem | null {
+  if (!isRecord(value)) return null
+
+  const title = readString(value.title, HOME_MORE_TITLE_MAX)
+  if (!title) return null
+
+  const url = safeNavHref(value.url)
+  if (!url) return null
+
+  const rawIcon = record(value.icon)
+  const icon = rawIcon.type && rawIcon.name ? parseSocialIcon(rawIcon) : null
+  const color = safeSocialColor(value.color)
+
+  return { title, url, icon, color }
+}
+
+function parseHomepageMore(value: unknown, fallback: ThemeHomepageMore): ThemeHomepageMore {
+  const source = record(value)
+  if (!Array.isArray(source.items)) return { items: fallback.items }
+
+  const items: ThemeHomepageMoreItem[] = []
+  for (const raw of source.items) {
+    if (items.length >= HOME_MORE_ITEM_MAX) break
+    const item = parseHomepageMoreItem(raw)
+    if (item) items.push(item)
+  }
+
+  return { items }
+}
 
 /* ── donate ─────────────────────────────────────────────────── */
 

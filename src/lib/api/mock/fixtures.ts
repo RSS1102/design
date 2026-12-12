@@ -636,7 +636,18 @@ export const mockThemeSnippet: Record<string, unknown> = {
     profile: { enabled: true },
     articles: { enabled: true, limit: 6 },
     notes: { enabled: true, limit: 3 },
-    // 首页底部「点赞 + 订阅」是组件内置的固定入口，没有对应配置段
+    more: {
+      // 只配自定义链接：点赞 / 订阅是组件内置入口，不写在配置里
+      items: [
+        { title: '全部文章', url: '/posts' },
+        { title: '归档', url: '/archives', icon: { type: 'builtin', name: 'rss' } },
+        {
+          title: 'GitHub',
+          url: 'https://github.com/miaoermua',
+          icon: { type: 'css', name: 'fa-brands fa-github' },
+        },
+      ],
+    },
   },
   donate: {
     enabled: true,

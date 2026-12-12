@@ -4,6 +4,8 @@ import {
   DEFAULT_THEME_CONFIG,
   HOME_LIMIT_MAX,
   HOME_LIMIT_MIN,
+  HOME_MORE_ITEM_MAX,
+  HOME_MORE_TITLE_MAX,
   IMPLEMENTED_ICON_TYPES,
   SOCIAL_ICON_STYLESHEET_MAX,
   SOCIAL_ITEM_MAX,
@@ -477,29 +479,78 @@ describe('Theme：Homepage', () => {
   })
 })
 
-describe('Theme：首页「更多」不读配置', () => {
-  it('ThemeConfig 里没有 more 字段，首页底部两个入口由组件内置', () => {
-    expect('more' in DEFAULT_THEME_CONFIG.homepage).toBe(false)
-    expect('more' in parseThemeConfig({}).homepage).toBe(false)
+describe('Theme：Homepage more', () => {
+  /** 只关心 more 段，其余字段用默认值兜底 */
+  const parseMore = (more: unknown) => parseHomepage({ more }, DEFAULT_THEME_CONFIG.homepage).more
+
+  it('默认没有自定义链接：点赞 / 订阅由组件内置，不需要配置', () => {
+    const { more } = parseThemeConfig({}).homepage
+    expect(more).toEqual(DEFAULT_THEME_CONFIG.homepage.more)
+    expect(more.items).toEqual([])
   })
 
-  it('旧的 homepage.more 段被整体忽略，不产生兼容层', () => {
-    const config = parseThemeConfig({
-      homepage: {
-        more: {
-          enabled: true,
-          items: [
-            { title: '喜欢', type: 'like' },
-            { title: '订阅', type: 'subscribe' },
-            { title: '归档', type: 'link', url: '/archives' },
-          ],
-        },
-      },
+  it('保留自定义链接：站点路径与外部地址都收，图标 / 颜色可选', () => {
+    const more = parseMore({
+      items: [
+        { title: '归档', url: '/archives' },
+        { title: 'GitHub', url: 'https://github.com/miaoermua' },
+        { title: '全部文章', url: '/posts', icon: { type: 'builtin', name: 'rss' } },
+      ],
     })
 
-    expect('more' in config.homepage).toBe(false)
-    // 旧配置不能凭空给首页多造出入口
-    expect(Object.keys(config.homepage).sort()).toEqual(['articles', 'hero', 'notes', 'profile'])
+    expect(more.items).toEqual([
+      { title: '归档', url: '/archives', icon: null, color: null },
+      { title: 'GitHub', url: 'https://github.com/miaoermua', icon: null, color: null },
+      { title: '全部文章', url: '/posts', icon: { type: 'builtin', name: 'rss' }, color: null },
+    ])
+  })
+
+  it('老配置里 type: like / subscribe 的条目没有 url，被丢弃且不回落', () => {
+    const more = parseMore({
+      items: [
+        { title: '喜欢', type: 'like' },
+        { title: '订阅', type: 'subscribe' },
+        { title: '归档', type: 'link', url: '/archives' },
+      ],
+    })
+
+    // 只剩真正带地址的那条；内置入口由组件自己渲染，不靠配置
+    expect(more.items.map((item) => item.title)).toEqual(['归档'])
+    expect(more.items[0]).not.toHaveProperty('type')
+  })
+
+  it('缺标题、缺地址、伪协议、协议相对地址都被丢弃', () => {
+    const more = parseMore({
+      items: [
+        { url: '/no-title' },
+        { title: '   ', url: '/blank' },
+        { title: '没有地址' },
+        { title: '伪协议', url: 'javascript:alert(1)' },
+        { title: '协议相对', url: '//evil.example/x' },
+        { title: '好的', url: '/ok' },
+      ],
+    })
+
+    expect(more.items.map((item) => item.title)).toEqual(['好的'])
+  })
+
+  it('条目数量与标题长度按上限收敛', () => {
+    const many = parseMore({
+      items: Array.from({ length: HOME_MORE_ITEM_MAX + 6 }, (_, index) => ({
+        title: `入口 ${index}`,
+        url: `/p/${index}`,
+      })),
+    })
+    expect(many.items).toHaveLength(HOME_MORE_ITEM_MAX)
+
+    const long = parseMore({
+      items: [{ title: 'x'.repeat(HOME_MORE_TITLE_MAX + 10), url: '/long' }],
+    })
+    expect(long.items[0].title).toHaveLength(HOME_MORE_TITLE_MAX)
+  })
+
+  it('items 不是数组时回落默认值（空列表）', () => {
+    expect(parseMore({ items: 'oops' }).items).toEqual([])
   })
 })
 

@@ -175,6 +175,8 @@ export interface ThemeHomepage {
   profile: ThemeHomepageSection
   articles: ThemeHomepageSection
   notes: ThemeHomepageSection
+  /** 首页日记区之后的自定义入口行；点赞 / 订阅两个内置入口不在配置里 */
+  more: ThemeHomepageMore
   /**
    * Hero 区块配置。
    *
@@ -186,13 +188,28 @@ export interface ThemeHomepage {
 }
 
 /**
- * 首页最底部那排「喜欢本站 + 订阅」按钮由组件内置，**不进主题配置**。
+ * 首页「更多」区块：只装**自定义链接**。
  *
- * 依据 Shiro（`apps/web/src/app/[locale]/(home)/components/Windsock.tsx`）：
- * 两个按钮是硬编码在页面里的，没有任何 site config 开关。
- * Folio 照此执行——不提供 `homepage.more` 配置段，也不兼容旧配置里的
- * `type: like/subscribe` 条目；自定义入口走页脚的 `footer.linkSections`。
+ * 「点赞」和「订阅」是组件内置的固定两个入口（对齐 Shiro 的 Windsock：
+ * 两个按钮硬编码在页面里），它们不在这份配置里、也不受它影响——
+ * 写不写 `items` 都不会让这两个消失。
+ *
+ * 因此条目没有 `type` 字段：老配置里 `type: like/subscribe` 的写法
+ * 因为没有 `url` 会被解析器直接丢弃（不做兼容层）。
  */
+export interface ThemeHomepageMore {
+  items: ThemeHomepageMoreItem[]
+}
+
+export interface ThemeHomepageMoreItem {
+  title: string
+  /** 站内路径或 http(s) 绝对地址；缺失或非法时该条目被丢弃 */
+  url: string
+  /** 图标描述（与社交图标共用同一套 builtin / css 体系） */
+  icon: ThemeSocialIcon | null
+  /** 品牌色 / 主题色；null 时用默认色 */
+  color: string | null
+}
 
 /** 单张赞赏二维码：名称只用于展示，地址已校验为 http(s) 绝对地址 */
 export interface ThemeDonateQrcode {

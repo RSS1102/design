@@ -1,14 +1,21 @@
 'use client'
 
-import { cn } from '@/lib/utils/cn'
+import Link from 'next/link'
 import { useRef, useState } from 'react'
+import { SocialIcon } from '@/components/ui/social-icon'
 import { SubscribeModal } from '@/components/ui/subscribe-modal'
+import type { ThemeHomepageMoreItem } from '@/core/config/theme'
 import type { SubscribeOptions } from '@/features/interactions'
 import { useLocale } from '@/lib/i18n/client'
 import { t } from '@/lib/i18n/dictionary'
 import { notify } from '@/lib/notifications/store'
+import { cn } from '@/lib/utils/cn'
 
 interface HomeMoreProps {
+  /** 主题配置里的自定义入口（站内路径或外部地址）；没有就只渲染两个内置入口 */
+  items: ThemeHomepageMoreItem[]
+  /** 交互模块开关；关掉时两个内置入口不渲染，只剩自定义链接 */
+  interactionsEnabled: boolean
   /** 站点总「喜欢」数；null = 后端没给，界面上不显示计数 */
   siteLikeCount: number | null
   /** 订阅选项；null = 交互模块已关闭 */
@@ -18,19 +25,64 @@ interface HomeMoreProps {
 /**
  * 首页最底部那排入口
  *
- * 与 Shiro 一致（`apps/web/src/app/[locale]/(home)/components/Windsock.tsx`）：
- * 「喜欢本站」和「订阅」是**组件内置的固定两个按钮**，不读任何主题配置，
- * 也不存在「配置了别的条目就把它们顶掉」的路径。自定义入口归页脚的
- * `footer.linkSections`，这里不掺和。
+ * 「点赞」和「订阅」是**组件内置的固定两个入口**，对齐 Shiro 的 Windsock
+ * （`apps/web/src/app/[locale]/(home)/components/Windsock.tsx` 里两个按钮
+ * 直接写死在页面底部）：它们不吃 `homepage.more` 配置，写什么、写不写
+ * `items` 都不会让它们消失或换位。
  *
- * 按钮外壳沿用 `.folio-btn` 组件族，只负责排布，不改按钮本身的样式。
+ * `items` 只负责排在它们后面的自定义链接。按钮外壳沿用 `.folio-btn` 组件族，
+ * 只负责排布，不改按钮本身的样式。
  */
-export function HomeMore({ siteLikeCount, subscribeOptions }: HomeMoreProps) {
+export function HomeMore({
+  items,
+  interactionsEnabled,
+  siteLikeCount,
+  subscribeOptions,
+}: HomeMoreProps) {
   return (
     <div className="home-more" role="group">
-      <LikeEntry initialCount={siteLikeCount} />
-      <SubscribeEntry subscribeOptions={subscribeOptions} />
+      {interactionsEnabled ? (
+        <>
+          <LikeEntry initialCount={siteLikeCount} />
+          <SubscribeEntry subscribeOptions={subscribeOptions} />
+        </>
+      ) : null}
+      {items.map((item) => (
+        <LinkEntry key={`${item.title}-${item.url}`} item={item} />
+      ))}
     </div>
+  )
+}
+
+/** 自定义链接：站内路径走客户端路由，外部地址新标签打开 */
+function LinkEntry({ item }: { item: ThemeHomepageMoreItem }) {
+  const internal = item.url.startsWith('/') && !item.url.startsWith('//')
+  const style = item.color ? { color: item.color } : undefined
+
+  if (internal) {
+    return (
+      <Link
+        href={item.url}
+        style={style}
+        className="folio-btn folio-btn--secondary home-more__entry"
+      >
+        <MoreIcon item={item} />
+        <span>{item.title}</span>
+      </Link>
+    )
+  }
+
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      style={style}
+      className="folio-btn folio-btn--secondary home-more__entry"
+    >
+      <MoreIcon item={item} />
+      <span>{item.title}</span>
+    </a>
   )
 }
 
@@ -134,4 +186,9 @@ function LikeEntry({ initialCount }: { initialCount: number | null }) {
       ) : null}
     </button>
   )
+}
+
+function MoreIcon({ item }: { item: ThemeHomepageMoreItem }) {
+  if (!item.icon) return <i className={cn('size-[0.95rem]', 'i-mingcute-link-line')} />
+  return <SocialIcon icon={item.icon} className="size-[0.95rem]" />
 }
