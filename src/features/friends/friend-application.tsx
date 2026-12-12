@@ -383,14 +383,12 @@ function ApplicationDialog({
   returnFocusRef: RefObject<HTMLElement | null>
 }) {
   const titleId = useId()
-  const introId = useId()
   const sending = formState === 'submitting'
   const sent = formState === 'sent'
 
   return (
     <Dialog
       labelledBy={titleId}
-      describedBy={introId}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
       size="md"
@@ -398,8 +396,6 @@ function ApplicationDialog({
       <DialogHeader
         titleId={titleId}
         title={t(locale, 'friends.applyModalTitle')}
-        intro={t(locale, 'friends.applyModalIntro')}
-        introId={introId}
         closeLabel={t(locale, 'friends.applyClose')}
         onClose={onClose}
       />
