@@ -115,58 +115,29 @@
 }
 
 /*
- * 正文链接：静置无下划线（0.7 定案 docs/MARKDOWN-STYLE.md §6.1 / §13.1）。
+ * 正文链接分两层（0.8 定案：装饰白名单，见 §6.1 / §13.1）：
  *
- * 旧的「静置下划线 + hover 生长条」是两层线：chrome 自绘的 text-decoration
- * 贴字形太近，和背景生长条错位成双线。Shiro / Kami 其实只有一条——静置无线，
- * hover 才长出那条 accent 条，所以这里 text-decoration: none。
+ * 第一层 `.prose a` —— 所有链接的**基础行为**：文字色 --accent-strong
+ * （亮 4.94:1 / 暗 6.77:1，达文字 4.5:1 门槛），静置无下划线。线没了，颜色
+ * 就是静置态唯一的识别线索，所以它不能用装饰级的 --accent-soft。用户自定义
+ * CSS 里既有 `.prose a` 规则仍然命中，兼容性不变。
  *
- * 线没了，静置态的唯一识别线索就是文字色：--accent-strong（亮 4.94:1 /
- * 暗 6.77:1，达文字 4.5:1 门槛），不是装饰级的 --accent-soft（亮 2.94:1 /
- * 暗 2.39:1）。颜色顶上来之后对比度只许升不许降。
+ * 第二层 `.prose a.md-link` —— **只有正文文字链接**才有的编辑式下划线。
+ * 语义类由 markdown renderer 在产出链接时赋予（`textLinkClass`），相册、
+ * 引用角标、标题锚点、mention 徽章、脚注、链接卡都不挂类，因此天然没有这条
+ * 线——不需要任何 `background: none` 豁免。装饰是有意赋予的，不是默认继承
+ * 后再逐个取消。
  *
- * hover / focus 的「加粗」是一条主题色长条从左向右生长（background-size
- * 0→100%）。长条画在原下划线的位置：background-position-y 1.28em，比旧的
- * 1.1em 往下压约 3px（0.18em @ 16px），落在字形底部的下划线位，而不是贴着
- * URL 字形。
- *
- * 「R 角长条」：background-image 画不出 border-radius，改用径向渐变画胶囊——
- * 垂直半径写死 100px（远大于 1px 的半行高），长条上下缘都落在色核内，
- * 保证 2px 直条上下是硬边；水平半径随 background-size 缩放，色核到 99.2%，
- * 两端只在最后 0.8%（约 1px）内淡出，等于天然圆角端。长条从左缘起笔
- * （background-position-x: 0），与生长方向一致；伪元素方案在多行链接上
- * 只会画第一行，这里背景层天然逐行平铺，换行链接不受影响。
- *
- * reduced-motion 降级由下方 `.prose *` 的全局 transition-duration: 0ms 承担：
- * 生长退化为瞬时出现，无需单独规则；forced-colors 下背景图被系统替换，
- * 由 forced-colors.css 的 .prose a 重新画回下划线（系统色，必有对比）。
+ * 下划线本体（常显 1px 细线 + hover 2px 生长条、R 角胶囊、位置 1.28em、
+ * reduced-motion 降级）不在本文件定义——它是「阅读语境文字链接」的站点级
+ * 交互语言，抽成了工具类 `.link-grow`（controls.css），tag / 版权 CC 等
+ * 消费者与正文共用同一层。细线用结构灰 --edge-strong：装饰线不背 3:1 门槛，
+ * 识别线索由文字色承担。forced-colors 下背景图被系统替换，由 forced-colors.css
+ * 的 `.prose a` 给**所有**链接重新画回系统色下划线（无障碍要求，与装饰无关）。
  */
 .prose a {
   color: var(--accent-strong);
   text-decoration: none;
-  /* 双层：底层 1px 细线常显（linear-gradient），上层 2px 粗线 hover 时长出来
-     （radial-gradient 胶囊，垂直半径 100px 保证硬边、两端 ~0.8% 淡出当圆角）。
-     两层都画在原下划线位置（1.28em），粗线叠在细线正中间。
-     细线用结构灰 --edge-strong（对齐 Shiro 的中性细线）：它是装饰线不是文字，
-     不背 3:1 门槛；链接的识别线索由文字色 --accent-strong 承担，粗线仍主题色。 */
-  background-image:
-    linear-gradient(var(--edge-strong), var(--edge-strong)),
-    radial-gradient(50% 100px at 50% 50%, var(--accent-strong) 99.2%, transparent);
-  background-repeat: no-repeat, no-repeat;
-  background-size:
-    100% 1px,
-    0% 2px;
-  background-position:
-    0 1.28em,
-    0 1.28em;
-  transition: background-size var(--duration-fast) var(--ease-out-soft);
-}
-
-.prose a:hover,
-.prose a:focus-visible {
-  background-size:
-    100% 1px,
-    100% 2px;
 }
 
 .prose :is(del, s) {

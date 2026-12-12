@@ -14,6 +14,7 @@
   background: var(--accent-wash);
   color: var(--text-primary);
   text-decoration: none;
+  /* 徽章形态自带底色边界；markdown 也不给它挂 .md-link，无需再豁免背景线 */
   transition:
     background-color var(--duration-fast) var(--ease-out-soft),
     color var(--duration-fast) var(--ease-out-soft);

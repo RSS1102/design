@@ -49,6 +49,24 @@ export interface RenderedContent {
 
 const MERMAID_FENCE = /^mermaid\b/i
 
+/**
+ * 正文文字链接的语义类（0.8 定案：装饰由白名单赋予）
+ *
+ * `.prose a.md-link` 才画那条双层下划线（常显细线 + hover 生长条）；相册、
+ * 引用角标、标题锚点、mention 徽章、脚注、链接卡等 `<a>` 不挂这个类，因此默认
+ * 就是普通链接——装饰是有意赋予的，不是所有链接默认继承后再逐个 `background: none`。
+ *
+ * 链接内容里包着媒体元素时不挂类：`[![alt](img)](href)`（图片即链接）与文字+
+ * 图片混排都算整块媒体点击区，画上下划线会横穿图片。判定放在字符串层做，不引
+ * HTML 解析依赖——产出物受控，只需回答「这条链接里有没有媒体元素」这一个事实。
+ */
+const MEDIA_IN_LINK = /<(?:img|picture|video|audio|svg|canvas)\b/i
+
+/** 文字链接的 class 属性；含媒体元素时返回空串（不挂语义类） */
+function textLinkClass(inner: string): string {
+  return MEDIA_IN_LINK.test(inner) ? '' : ' class="md-link link-grow"'
+}
+
 function renderTex(tex: string, displayMode: boolean): string {
   try {
     return katex.renderToString(tex, {
@@ -306,6 +324,7 @@ function createRenderer(state: RenderState): Renderer {
 
     const isExternal = /^https?:\/\//i.test(href)
     const attrs = [
+      textLinkClass(inner),
       `href="${escapeAttribute(href)}"`,
       token.title ? `title="${escapeAttribute(token.title)}"` : '',
       isExternal ? 'target="_blank" rel="noopener noreferrer"' : '',
@@ -459,7 +478,12 @@ export function renderInline(markdown: string): string {
   renderer.link = function (this: Renderer, token: Tokens.Link): string {
     const inner = this.parser.parseInline(token.tokens)
     const href = safeUrl(token.href)
-    return href ? `<a href="${escapeAttribute(href)}">${inner}</a>` : inner
+    // 与正文同一套语义类：摘要 / 公告里的文字链接同样吃编辑式下划线。
+    // 图片在 renderInline 里已被 `renderer.image = () => ''` 抹掉，含媒体元素的
+    // 判断在这里通常命中不到，但保留同一条规则，避免两处出口各写一份判断。
+    return href
+      ? `<a${textLinkClass(inner)} href="${escapeAttribute(href)}">${inner}</a>`
+      : inner
   }
 
   const html = engine.parseInline(markdown, { renderer })

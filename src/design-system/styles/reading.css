@@ -1367,6 +1367,9 @@
   overflow-wrap: anywhere;
 }
 
+/* 文章信息区的链接（原文 URL、版权 CC 条款）。版权链接额外挂 .link-grow
+   （controls.css）：CC 条款是「阅读内容的许可延伸」，吃编辑式生长线；
+   原文 URL 是事实信息，保持这条静态语言。两类链接共用文字色/hover 提亮。 */
 .article-info__link {
   color: var(--text-secondary);
   text-decoration: underline;
@@ -1378,6 +1381,12 @@
 .article-info__link:hover {
   color: var(--accent-strong);
   text-decoration-color: var(--accent);
+}
+
+/* CC 链接挂了 .link-grow 后，静态的 chrome 下划线要让位给生长线，
+   否则两层线（text-decoration + 背景线）叠在一起 */
+.article-info__link.link-grow {
+  text-decoration: none;
 }
 
 /* ── 文章版权区块 ──────────────────────────────────────────────

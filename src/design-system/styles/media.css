@@ -141,11 +141,6 @@
   text-decoration: none;
 }
 
-/* 覆盖 .prose a 的下划线：相册里整张图是点击区 */
-.prose .md-gallery__link {
-  text-decoration: none;
-}
-
 .md-gallery__link img {
   width: 100%;
   max-height: 70vh;

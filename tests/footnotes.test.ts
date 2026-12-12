@@ -95,7 +95,8 @@ describe('脚注：定义内容', () => {
     expect(html).toContain('<strong>粗体</strong>')
     expect(html).toContain('<em>斜体</em>')
     expect(html).toContain('<code>code</code>')
-    expect(html).toContain('<a href="https://example.test"')
+    // 文字链接会带 md-link 语义类（装饰白名单，0.8 定案），断言不依赖属性顺序
+    expect(html).toMatch(/<a\b[^>]*href="https:\/\/example\.test"/)
     expect(html).toContain('rel="noopener noreferrer"')
   })
 
