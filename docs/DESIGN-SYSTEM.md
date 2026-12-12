@@ -198,15 +198,32 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 
 「仅 tokens 内部」= 该变量只被 `tokens.css` 里另一条 Token 消费，不是死 Token。
 
+### 4.0.1 玻璃材质体系（2026-12-12 分档重构）
+
+层次靠**档差**读出来，不靠某个绝对值。薄玻璃（常驻悬浮）与厚玻璃（临时浮层）每一项都跳开：blur 差 8px、底色差 6%、内高光差一倍以上、投影差一个量级。旧版导航 14px / 弹窗 12px 只差 2px，肉眼读不出谁压着谁——那是这次重构要修的病。
+
+| 层 | 消费者 | blur（亮/暗） | 底色（亮/暗） | saturate（亮/暗） | 内高光（亮/暗） | 投影 |
+| -- | ------ | ------------- | ------------- | ----------------- | --------------- | ---- |
+| L1 遮罩 | `.folio-dialog__backdrop`、`.donate-layer__backdrop` | `--scrim-veil-blur` 4px | `--scrim-ink` 墨色 40% / 暗 50% | — | — | 无 |
+| L2 薄玻璃 | `.glass-nav`（顶栏、工具胶囊） | 16px / 18px | `paper-raised` 90% / 91% | 1.25 / 1.25 | 白 30% / 9% | `--glass-thin-shadow` 双层轻影 |
+| L3 厚玻璃 | `.folio-dialog__panel` | 24px / 24px | `paper-raised` 96% / 96% | 1.15 / 1.15 | 白 50% / 13% | `--glass-thick-shadow` 环境大影 + 接触小影 |
+
+规则：
+
+1. **遮罩只压暗，不造玻璃**。旧版墨色 68% + blur 12px 会叠出「导航糊一次、遮罩糊一次、弹窗再糊一次」的三层浑浊；收薄到 40% + 4px。
+2. **暗色不照搬亮色**：薄玻璃底色抬到 91% 防止和 `#18181b` 页面融成黑色洞穴；饱和度收敛（代码高亮/链接色会透过玻璃染出霓虹斑）；白描边与内高光压在 ≤13%，超过就是塑料感。
+3. **参数分设不绑定**：`--nav-*` 引用 `--glass-thin-*`，`--dialog-*` 引用 `--glass-thick-*`，调一层不会意外改变另一层。
+4. 菜单面板（`.glass-panel`）仍然刻意实色，不参与分档；零散组件私参（相册翻页 6px、媒体 8px）服务于图片交互，不并入本体系。
+
 ### 4.1 导航组件语义变量（`--nav-*`）
 
 | 变量                    | 亮色               | 暗色               | 场景                     |
 | ----------------------- | ------------------ | ------------------ | ------------------------ |
-| `--nav-backdrop`        | `paper-raised` 82% | `paper-raised` 88% | 卡片与菜单底             |
+| `--nav-backdrop`        | `glass-thin-backdrop`（90%） | `paper-raised` 91% | 卡片与菜单底             |
 | `--nav-edge`            | `line-strong` 60%  | `line-strong` 72%  | 发丝边                   |
-| `--nav-shadow`          | `var(--shadow-overlay)` | 同亮色         | 悬浮投影                 |
-| `--nav-blur`            | 14px               | 14px               | 毛玻璃半径               |
-| `--nav-saturate`        | 1.12               | 1.12               | 毛玻璃饱和度             |
+| `--nav-shadow`          | `var(--glass-thin-shadow)` | 同亮色         | 悬浮投影                 |
+| `--nav-blur`            | `var(--glass-thin-blur)`（16px） | 18px        | 毛玻璃半径               |
+| `--nav-saturate`        | `var(--glass-thin-saturate)`（1.25） | 1.25  | 毛玻璃饱和度             |
 | `--nav-ink`             | `ink-muted`        | `ink-muted`        | 非选中项文字与图标       |
 | `--nav-ink-strong`      | `color-heading`    | `color-ink-soft`   | 悬停 / 选中文字          |
 | `--nav-item-hover`      | `accent-soft` 12%  | `accent` 14%       | hover 底                 |

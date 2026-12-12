@@ -264,8 +264,10 @@
      卡片底座统一（AI 卡归位 surface-lift）一并删除 */
   /* 遮罩墨色：donate / 精读窗口等「墨底反色浮层」的遮罩。原名额
      --inline-code-ink 名不副实（行内代码早已改用 --code-surface），0.7 改为按真实
-     用途命名。消费者：reading.css 的遮罩底。 */
-  --scrim-ink: color-mix(in oklab, var(--color-ink) 68%, transparent);
+     用途命名。消费者：reading.css 的遮罩底。
+     2026-12-12 从 68% 收薄到 40%：配合 --scrim-veil-blur 只负责压暗背景，
+     不再和弹窗玻璃叠成三层模糊（GPT/Gemini 咨询的合并结论）。 */
+  --scrim-ink: color-mix(in oklab, var(--color-ink) 40%, transparent);
   /* 表格斑马纹：tbody 偶数行极淡底纹，从 --edge 派生（与行线同源），极淡到只够
      在宽表里「牵引视线」而不与行分隔线争夺注意力。 */
   --table-stripe-bg: color-mix(in srgb, var(--edge) 40%, transparent);
@@ -359,17 +361,48 @@
   --nav-dock-radius: var(--radius-md);
   --nav-dock-offset: var(--space-3);
 
-  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 82%, transparent);
-  --nav-edge: color-mix(in srgb, var(--color-line-strong) 60%, transparent);
-  --nav-shadow: var(--shadow-overlay);
-  --nav-blur: 14px;
-  --nav-saturate: 1.12;
+  /* ── 玻璃材质体系（2026-12-12 分档重构，参考 visionOS 景深思路）──────────
+     层次靠档差读出来，不靠某个绝对值：薄玻璃（常驻悬浮）与厚玻璃（临时浮层）
+     每一项都跳开——blur 差 8px、底色差 6%、高光差一倍、投影差一个量级。
+     差值不够（旧版 14/12px）肉眼就读不出谁压着谁。
+     参数分设不绑定：调导航不会意外改变弹窗材质。 */
 
-  /* 模态面板毛玻璃：透出的是遮罩虚化后的页面，不是直接压正文，
-     92% 不透明度保证文字对比度不掉；模糊与饱和沿用导航的语义参数。 */
-  --dialog-backdrop: color-mix(in srgb, var(--color-paper-raised) 92%, transparent);
-  --dialog-blur: var(--nav-blur);
-  --dialog-saturate: var(--nav-saturate);
+  /* 薄玻璃 L2：顶栏 / 右下工具胶囊等常驻悬浮层。
+     90% 是中文长文的可读性下限（GPT 咨询结论：低于 88% 正文会叠影）。 */
+  --glass-thin-backdrop: color-mix(in srgb, var(--color-paper-raised) 90%, transparent);
+  --glass-thin-blur: 16px;
+  --glass-thin-saturate: 1.25;
+  --glass-thin-rim: color-mix(in srgb, var(--color-paper-lift) 30%, transparent);
+  --glass-thin-shadow:
+    0 4px 16px rgb(var(--shadow-color) / 0.045),
+    0 12px 32px rgb(var(--shadow-color) / 0.035);
+
+  /* 厚玻璃 L3：模态弹窗等临时浮层，压的是遮罩虚化后的页面。
+     96% 接近实色但保留微弱环境融合；投影双层：环境大影交代高度 +
+     接触小影交代轮廓，靠「宽而柔」而不是「更黑」做出离页感。 */
+  --glass-thick-backdrop: color-mix(in srgb, var(--color-paper-raised) 96%, transparent);
+  --glass-thick-blur: 24px;
+  --glass-thick-saturate: 1.15;
+  --glass-thick-rim: color-mix(in srgb, var(--color-paper-lift) 50%, transparent);
+  --glass-thick-shadow:
+    0 12px 32px rgb(var(--shadow-color) / 0.10),
+    0 28px 72px rgb(var(--shadow-color) / 0.12);
+
+  /* 遮罩 L1：只压暗、不再造一层玻璃。旧版墨色 68% + blur 12px 会把
+     「导航糊一次、遮罩糊一次、弹窗再糊一次」叠成浑浊；收薄到 40% +
+     4px 轻虚化，让背景「退后」而不是「变毛玻璃」。 */
+  --scrim-veil-blur: 4px;
+
+  --nav-backdrop: var(--glass-thin-backdrop);
+  --nav-edge: color-mix(in srgb, var(--color-line-strong) 60%, transparent);
+  --nav-shadow: var(--glass-thin-shadow);
+  --nav-blur: var(--glass-thin-blur);
+  --nav-saturate: var(--glass-thin-saturate);
+
+  /* 弹窗吃厚玻璃档，不再沿用导航参数（旧版 blur 14 与弹窗 12 只差 2px 是层次病的根）。 */
+  --dialog-backdrop: var(--glass-thick-backdrop);
+  --dialog-blur: var(--glass-thick-blur);
+  --dialog-saturate: var(--glass-thick-saturate);
 
   /* 移动端底部 Dock 的轻毛玻璃参数（globals.css 的 <48rem 断点覆盖
      --nav-backdrop / --nav-edge / --nav-shadow 时引用）。
@@ -444,9 +477,22 @@
 
   --reading-surface: color-mix(in oklab, var(--color-paper-raised) 94%, var(--color-paper));
 
-  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 88%, transparent);
+  /* 暗色玻璃（2026-12-12 分档）：暗色不照搬亮色——薄玻璃底色从 88% 抬到
+     91% 防止和 #18181b 页面融成「黑色洞穴」，厚玻璃维持 96%；饱和度整体
+     收敛（薄 1.25 / 厚 1.15），否则底层代码高亮与链接色会透过玻璃染出霓虹斑；
+     内高光压到 9% / 13%，超过 20% 的白线在暗色上是塑料感。 */
+  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 91%, transparent);
   --nav-edge: color-mix(in srgb, var(--color-line-strong) 72%, transparent);
-  --dialog-backdrop: color-mix(in srgb, var(--color-paper-raised) 90%, transparent);
+  --dialog-backdrop: color-mix(in srgb, var(--color-paper-raised) 96%, transparent);
+  --glass-thin-blur: 18px;
+  --glass-thick-blur: 24px;
+  --glass-thin-saturate: 1.25;
+  --glass-thick-saturate: 1.15;
+  --glass-thin-rim: color-mix(in srgb, var(--color-paper-lift) 9%, transparent);
+  --glass-thick-rim: color-mix(in srgb, var(--color-paper-lift) 13%, transparent);
+  /* 暗色遮罩必须用纯黑：--color-ink 在暗色是柔白，混出来是「白雾盖屏」
+     （实测背景被洗成 #6f6f72），与压暗的语义相反。 */
+  --scrim-ink: rgb(0 0 0 / 0.5);
   --nav-ink: var(--color-ink-muted);
   --nav-ink-strong: var(--color-ink-soft);
   --nav-item-hover: color-mix(in srgb, var(--color-accent) 14%, transparent);

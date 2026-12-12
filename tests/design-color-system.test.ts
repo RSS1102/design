@@ -110,9 +110,10 @@ function bundle(theme: Theme): Bundle {
     STATE_NAMES.map((name) => [name, mixOklab(states[name], raised, 0.06)]),
   ) as Record<string, string>
 
-  // --nav-backdrop = paper-raised @ 82%(亮)/88%(暗)，背后是可滚动的页面内容
+  // --nav-backdrop = glass-thin-backdrop = paper-raised @ 90%(亮)/91%(暗)，
+  // 背后是可滚动的页面内容（2026-12-12 玻璃分档重构：82/88 → 90/91）
   const behinds = [paper, raised, lift, sunk]
-  const navAlpha = theme === 'light' ? 0.82 : 0.88
+  const navAlpha = theme === 'light' ? 0.9 : 0.91
   const nav = behinds.map((behind) => composite(raised, navAlpha, behind))
 
   return {
@@ -245,8 +246,8 @@ describe('颜色对比度矩阵（OKLab 混色，亮暗两套）', () => {
     )
     const tagNote = readFileSync(`${SRC}/features/taxonomy/tag-note.css`, 'utf8')
     expect(tagNote).toContain('color-mix(in srgb, var(--note-bg) 92%, var(--text-primary))')
-    expect(rootBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 82%, transparent)')
-    expect(darkBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 88%, transparent)')
+    expect(rootBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 90%, transparent)')
+    expect(darkBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 91%, transparent)')
   })
 })
 
