@@ -316,8 +316,12 @@
   transform: translateY(-50%);
 }
 
+/* 25rem 是为了让两张 10rem 二维码并排：面板内宽 21.75rem（减去 1.25rem 内边距
+   与 1px 描边），两张码 + 1.25rem 间距 = 21.25rem。21rem / 24rem 都差几像素，
+   折行后两张码就竖着叠成两屏高。 */
 .donate-popover .donate-layer__panel {
-  width: 21rem;
+  width: 25rem;
+  max-width: calc(100vw - 1.5rem);
   max-height: min(30rem, calc(100dvh - 1.5rem));
   padding: 1.25rem;
   box-shadow: var(--shadow-raise);
@@ -405,6 +409,39 @@
 
 .folio-dialog--floating .folio-dialog__panel {
   animation-name: rise-in;
+}
+
+/* 手机：二级窗口一律走贴底托盘（项目统一的手机形态，和导航抽屉、赞赏托盘
+   同一套贴底规则）。托盘是**实色不透明**的：贴底这一条边不会盖住需要透出来的
+   内容，玻璃在这里只会让表单文字发灰，所以显式关掉毛玻璃与厚影。 */
+@media (width < 40rem) {
+  .folio-dialog__backdrop,
+  .folio-dialog--floating .folio-dialog__backdrop {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .folio-dialog__panel {
+    max-width: none;
+    max-height: 90dvh;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--edge-strong);
+    /* 与 bottom-sheet 同写法：token 给四角，再拿 longhand 把下端清零 */
+    border-radius: var(--radius-sheet);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background: var(--surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--glass-thick-shadow);
+    animation-name: bottom-sheet-up-in;
+  }
+
+  /* 浮层形态的选择器更具体，得单独覆盖一次，否则订阅在手机上还是淡入 */
+  .folio-dialog--floating .folio-dialog__panel {
+    animation-name: bottom-sheet-up-in;
+  }
 }
 
 .folio-dialog__close {
