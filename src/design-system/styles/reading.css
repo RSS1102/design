@@ -185,7 +185,7 @@
   place-items: center;
   padding: clamp(1rem, 5vh, 2.5rem);
   background: var(--scrim-ink);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(var(--scrim-veil-blur));
   animation: fade-in var(--duration-fast) var(--ease-out-soft);
 }
 
@@ -348,11 +348,11 @@
 }
 
 /* ── 通用模态窗口 ──────────────────────────────────────────────
- * 用户拍板（2026-12-12）：全局毛玻璃。遮罩沿用 ink + 12px 虚化，
- * 面板也在半透明纸面上叠 backdrop-filter——底下压的是遮罩虚化后的页面，
- * 不是直接压正文，所以不会像菜单那样两层文字打架；92/90% 的
- * 不透明度保证文字对比度不掉。material.css 的「浮层不做玻璃」仅约束
- * 直接压正文的菜单面板。
+ * 用户拍板（2026-12-12）：全局毛玻璃。材质分档体系（同日二次拍板）：
+ * 面板吃厚玻璃 L3（96% 底 + 24px blur + 内高光 + 双层投影，见 tokens.css），
+ * 遮罩只压暗不造玻璃——--scrim-ink 收到 40/50% + 4px 轻虚化，
+ * 避免「导航糊一次、遮罩糊一次、弹窗再糊一次」的三层模糊叠加。
+ * material.css 的「浮层不做玻璃」仅约束直接压正文的菜单面板。
  */
 
 .folio-dialog {
@@ -368,7 +368,7 @@
   place-items: center;
   padding: clamp(1rem, 5vh, 2.5rem);
   background: var(--scrim-ink);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--scrim-veil-blur));
   animation: fade-in var(--duration-fast) var(--ease-out-soft);
 }
 
@@ -384,7 +384,10 @@
   background: var(--dialog-backdrop);
   -webkit-backdrop-filter: saturate(var(--dialog-saturate)) blur(var(--dialog-blur));
   backdrop-filter: saturate(var(--dialog-saturate)) blur(var(--dialog-blur));
-  box-shadow: var(--shadow-pop);
+  /* 厚玻璃 L3：双层投影（环境大影 + 接触小影）+ 顶缘内高光，与导航薄玻璃拉开档差 */
+  box-shadow:
+    var(--glass-thick-shadow),
+    inset 0 1px 0 var(--glass-thick-rim);
   animation: rise-in var(--duration-base) var(--ease-out-soft);
 }
 
@@ -695,11 +698,28 @@
   opacity: 0.55;
 }
 
+/* 自动加载的哨兵：不占版面，只是给 IntersectionObserver 一个观察点 */
+.comments__more-sentinel {
+  height: 1px;
+}
+
+/* 加载中 / 失败重试：一律居中。靠左会读成「这一页没写完」 */
+.comments__more-center {
+  display: flex;
+  margin-top: 1.5rem;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+
+/* 状态行一律居中：它出现在列表下方，靠左会被读成「这里还有内容没写完」 */
 .comments__error {
   margin-top: 0.75rem;
   font-family: var(--font-sans);
   font-size: var(--text-meta);
   color: var(--state-danger);
+  text-align: center;
 }
 
 /* ── 单条评论 ── */

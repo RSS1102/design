@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommentItem, CommentPage } from '@/lib/api/domain/comment'
 
@@ -74,6 +74,45 @@ function stubFetch(handler: (url: string, init?: RequestInit) => unknown | null)
   return calls
 }
 
+/**
+ * IntersectionObserver 打桩
+ *
+ * 分页改成哨兵自动触发后，jsdom 里没有真的滚动，所以手动把「进入视口」
+ * 这件事插进观察者回调：`triggerLoadMore()` 就是「滚到底」。
+ */
+class MockIntersectionObserver {
+  static instances: MockIntersectionObserver[] = []
+
+  callback: IntersectionObserverCallback
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback
+    MockIntersectionObserver.instances.push(this)
+  }
+
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return []
+  }
+
+  trigger() {
+    act(() => {
+      this.callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      )
+    })
+  }
+}
+
+function triggerLoadMore() {
+  const observer = MockIntersectionObserver.instances.at(-1)
+  if (!observer) throw new Error('列表底部没有挂上哨兵')
+  observer.trigger()
+}
+
 function fillForm(value = { author: '喵二', mail: 'a@b.co', text: '写得不错' }) {
   fireEvent.change(screen.getByLabelText('昵称'), { target: { value: value.author } })
   fireEvent.change(screen.getByLabelText('邮箱（不公开）'), { target: { value: value.mail } })
@@ -93,6 +132,8 @@ beforeEach(() => {
   api.firstPageError = null
   api.firstPage = page()
   api.listCalls = 0
+  MockIntersectionObserver.instances = []
+  vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
   window.localStorage.clear()
 })
 
@@ -184,7 +225,7 @@ describe('CommentsThread（客户端容器）', () => {
     expect(composer!.compareDocumentPosition(list!) & 4).toBe(4)
   })
 
-  it('分页：点「加载更多评论」取下一页并追加，不清掉已有内容', async () => {
+  it('分页：滚到列表底部自动取下一页并追加，不清掉已有内容', async () => {
     const calls = stubFetch((url) =>
       url.includes('page=2')
         ? page({ items: [item({ id: '2', text: '第二条' })], total: 2 })
@@ -192,25 +233,38 @@ describe('CommentsThread（客户端容器）', () => {
     )
 
     mount(page({ items: [item()], total: 2, hasNext: true }))
-    fireEvent.click(screen.getByRole('button', { name: '加载更多评论' }))
+    // 有下一页时不该先摆一个按钮出来
+    expect(screen.queryByRole('button', { name: '加载更多评论' })).toBeNull()
+
+    triggerLoadMore()
 
     await waitFor(() => expect(screen.getByText('第二条')).toBeTruthy())
     expect(screen.getByText('第一条评论')).toBeTruthy()
     expect(calls[0].url).toContain('/api/comments?')
     expect(calls[0].url).toContain('page=2')
     expect(calls[0].url).toContain('sort=pinned')
-    // 取完最后一页后按钮消失
-    expect(screen.queryByRole('button', { name: '加载更多评论' })).toBeNull()
+    // 取完最后一页后既没有哨兵按钮也没有哨兵
+    expect(document.querySelector('.comments__more-sentinel')).toBeNull()
   })
 
-  it('分页失败时保留旧内容并给出可重试提示', async () => {
+  it('分页失败：保留旧内容，居中给重试按钮，并弹 toast', async () => {
     stubFetch(() => null)
+    const { notificationStore } = await import('@/lib/notifications/store')
+    notificationStore.clear()
 
     mount(page({ items: [item()], total: 2, hasNext: true }))
-    fireEvent.click(screen.getByRole('button', { name: '加载更多评论' }))
+    triggerLoadMore()
 
     await waitFor(() => expect(screen.getByText('加载失败，请稍后再试')).toBeTruthy())
     expect(screen.getByText('第一条评论')).toBeTruthy()
+
+    // 重试按钮居中排，不在左侧
+    const retry = screen.getByRole('button', { name: '加载更多评论' })
+    expect(retry.closest('.comments__more-center')).not.toBeNull()
+
+    // 底部那行小字常在视口外，所以同时发一条错误通知
+    const queued = notificationStore.getSnapshot()
+    expect(queued.some((n) => n.level === 'error' && n.title.includes('加载失败'))).toBe(true)
   })
 
   it('长线程：按根评论游标补回中间回复，补完不再提示还有多少条', async () => {
@@ -342,9 +396,7 @@ describe('评论表单', () => {
 
     // 再次打开：浮层壳仍在，说明开关不依赖 picker 加载结果
     fireEvent.click(toggle)
-    await waitFor(() =>
-      expect(screen.getByRole('dialog', { name: '插入 Emoji' })).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '插入 Emoji' })).toBeTruthy())
   })
 
   it('颜文字浮层：Shiro 原版 341 条列表可用，点条目插入文本后关闭', () => {
