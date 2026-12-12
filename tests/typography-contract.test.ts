@@ -60,6 +60,16 @@ const ALLOWED_LITERAL_SIZES: Array<{ file: string; value: string; reason: string
     value: 'text-[1.0625rem]',
     reason: '空态说明 17px 衬线：单行标题式说明，不吃正文的 1.82 行高',
   },
+  {
+    file: 'src/components/home/hero.tsx',
+    value: 'text-[1.75rem]',
+    reason: '头像加载失败的首字：随 64px 圆形头像直径定，不是正文角色',
+  },
+  {
+    file: 'src/components/home/hero.tsx',
+    value: 'text-[3.5rem]',
+    reason: '同一枚首字在大尺寸 Hero 头像（160/200px）里，随圆直径放一档',
+  },
 ]
 
 describe('Typography：字号只能来自 Token', () => {

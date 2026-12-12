@@ -59,6 +59,27 @@ export function HeroSection({ name, avatar, introduce, socials, stats, hero }: H
 /* ── Classic Layout ──────────────────────────────────────────── */
 
 /**
+ * 头像加载失败时的首字占位。
+ *
+ * 只是把身份补回去，不试图模仿头像：同尺寸的圆、纸色底、衬线首字。
+ * 外层容器由 CoverImage 沿用调用点的 `className`，所以圆的直径与描边
+ * 和加载成功时完全一致，不会因为失败缩水一块。
+ */
+function HeroAvatarInitial({ name, large }: { name: string; large?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'font-serif leading-none text-[var(--text-secondary)]',
+        large ? 'text-[3.5rem]' : 'text-[1.75rem]',
+      )}
+    >
+      {name.trim().charAt(0) || '·'}
+    </span>
+  )
+}
+
+/**
  * 经典横排布局：与首页编辑栅格共用左轨（`--rail-home`）。
  *
  * ≥lg：头像落左轨，名字/导语/社交/统计落内容列，与下方区块标题轨对齐；
@@ -79,6 +100,8 @@ function ClassicHero({ name, avatar, introduce, socials, stats }: Omit<HeroSecti
             priority
             // 圆形头像，尺寸克制：它是身份的一部分，不是首屏主视觉
             className="size-16 shrink-0 rounded-full border border-[var(--edge)] sm:size-[5.5rem]"
+            // 头像挂掉时长成「空圈」比破图更像占位失败：用名字首字把身份补回去
+            fallback={<HeroAvatarInitial name={name} />}
           />
         ) : null}
 
@@ -280,6 +303,7 @@ function TemplatedHero({
                 // 移动端 160px，桌面 200px
                 'size-40 lg:size-[12.5rem]',
               )}
+              fallback={<HeroAvatarInitial name={name} large />}
             />
           </div>
         ) : null}

@@ -149,6 +149,7 @@ export async function DiaryEntry({ diary, timeZone }: DiaryEntryProps) {
             width={cover.width}
             height={cover.height}
             className="aspect-[4/3] w-full rounded-[var(--radius-sm)]"
+            fallback={<span aria-hidden="true" className="size-full" />}
           />
         </figure>
       ) : null}

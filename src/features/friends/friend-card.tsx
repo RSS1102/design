@@ -22,15 +22,9 @@ function isHttpUrl(value: string): boolean {
 export function FriendCard({ link }: { link: FriendLink }) {
   const clickable = isHttpUrl(link.url)
 
-  const stampFace = link.avatar ? (
-    <CoverImage
-      src={link.avatar}
-      alt=""
-      width={128}
-      height={128}
-      className="size-full object-cover"
-    />
-  ) : (
+  // 两层各自兜自己的失败：画面区挂掉给渐变底，圆头像挂掉给站名首字。
+  // 不共用同一个 fallback——模糊底是氛围，首字是身份，混在一起会读成两张脸。
+  const initials = (
     <span aria-hidden="true" className="friend-postcard__initial">
       {link.name.slice(0, 1)}
     </span>
@@ -50,6 +44,7 @@ export function FriendCard({ link }: { link: FriendLink }) {
               width={320}
               height={320}
               className="friend-postcard__glow"
+              fallback={<span className="friend-postcard__glow-fallback" />}
             />
           ) : (
             <span className="friend-postcard__glow-fallback" />
@@ -62,9 +57,10 @@ export function FriendCard({ link }: { link: FriendLink }) {
                 width={96}
                 height={96}
                 className={cn('size-full object-cover', 'friend-postcard__face')}
+                fallback={initials}
               />
             ) : (
-              stampFace
+              initials
             )}
           </span>
         </span>

@@ -323,6 +323,7 @@ export default async function DiaryPage({ params, searchParams }: DiaryPageProps
                     width={image.width}
                     height={image.height}
                     className="aspect-[4/3] w-full border border-[var(--edge)]"
+                    fallback={<span aria-hidden="true" className="size-full" />}
                   />
                 ),
               )}
