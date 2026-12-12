@@ -664,14 +664,15 @@
   margin-top: 1.5rem;
 }
 
+/* 根评论之间只留白、不画线：连续四道同色横线会把评论区读成表格。
+   条目自带头像 / 作者 / 正文 / 操作区，本身就是完整视觉单元。 */
 .comments__list > .comment {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--edge);
-}
-
-.comments__list > .comment:first-child {
   padding-top: 0;
   border-top: 0;
+}
+
+.comments__list > .comment + .comment {
+  margin-top: 1.5rem;
 }
 
 .comments__more {
@@ -825,14 +826,15 @@
   color: var(--accent-strong);
 }
 
-/* 缩进只做一层：第三层起与第二层左对齐，中文不会被挤成一行三四个字 */
+/* 缩进只做一层：第三层起与第二层左对齐，中文不会被挤成一行三四个字。
+   竖线是「谁回谁」的关系提示，不是分隔线，所以用 L3 弱线而不是 --edge。 */
 .comment__replies {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   margin-top: 1rem;
   padding-left: 1rem;
-  border-left: 1px solid var(--edge);
+  border-left: 1px solid var(--edge-hairline);
 }
 
 .comment__replies .comment__replies {
@@ -847,10 +849,10 @@
   padding: 0;
 }
 
+/* 内联回复表单是评论内部的交互态，不该和「结构边界」同等权重：
+   去掉上边线，只靠 1rem 间距与上方正文分开。 */
 .comment-composer--reply {
   margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--edge);
 }
 
 .comment-composer__head {
