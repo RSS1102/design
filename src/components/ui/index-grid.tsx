@@ -106,8 +106,6 @@ export function IndexRailLabel({ title, sub, id, dateTime }: IndexRailLabelProps
 }
 
 interface IndexPageHeaderProps {
-  /** 引导词（小字），落在左轨；不传时标题自动占满内容列 */
-  kicker?: string
   title: string
   description?: string | null
   meta?: ReactNode
@@ -115,22 +113,21 @@ interface IndexPageHeaderProps {
 }
 
 /**
- * 索引页页头：kicker 落左轨，标题 / 导语 / 元信息 / 筛选落内容列。
+ * 索引页页头：标题 / 导语 / 元信息直接落在容器左缘。
  *
- * 与首页 Hero 的文字落在同一条内容列对齐线上；<lg 时 kicker 在标题上方，
- * 与通用 `PageHeader` 的移动端观感一致。
+ * 不带左轨栅格（INDEX_GRID）：那些页的分区标签自己排轨，页头再缩进
+ * 会让标题离开容器的对称线（2026-12-12 用户拍板：探索页标题靠左对齐对称线）。
+ * 需要 kicker 的页用通用 `PageHeader`，两件事不混。
  */
 export function IndexPageHeader({
-  kicker,
   title,
   description,
   meta,
   children,
 }: IndexPageHeaderProps) {
   return (
-    <header className={cn(INDEX_GRID, 'pt-12 pb-12 sm:pt-16')}>
-      {kicker ? <p className="meta self-start lg:pt-4">{kicker}</p> : null}
-      <div className={cn('min-w-0', !kicker && 'lg:col-start-2')}>
+    <header className="pt-12 pb-12 sm:pt-16">
+      <div className="min-w-0">
         <h1 className="text-pageheading font-sans text-[var(--text-heading)]">{title}</h1>
         {description ? (
           <p className="text-lead mt-3 max-w-[var(--measure-copy)] font-sans text-pretty text-[var(--text-secondary)]">

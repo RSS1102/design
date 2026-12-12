@@ -54,24 +54,13 @@
   color: var(--accent-strong);
 }
 
-/* 四张独立彩色便签挂在线下，顶部圆角藏在线后；hover / focus 向下抽出 */
+/* 四张彩色便签挂在标签线下方，完整露出（不藏在线后），
+   比筛选胶囊高一点，更像「一张纸」而不是「一颗按钮」 */
 .explore-tabs__tools {
   position: relative;
   z-index: var(--z-base);
   display: flex;
   justify-content: flex-end;
-}
-
-.explore-tabs__tools::before {
-  position: absolute;
-  z-index: var(--z-sticky);
-  inset-inline: 0;
-  top: calc(-1 * var(--space-2));
-  height: var(--space-2);
-  border-bottom: var(--border-rule) solid var(--edge);
-  background: var(--surface);
-  content: '';
-  pointer-events: none;
 }
 
 .explore-filter {
@@ -85,10 +74,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  /* 与上一轮 commit 的筛选胶囊完全同尺寸：text-small + px-4 py-1，
-     便签化之后不再放大整只按钮，只加纸色与吸附动效 */
+  /* 比原筛选胶囊（py-1）高一档：py-2，便签感来自纸色 + 高度，不是位移 */
   min-height: 0;
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   font-size: var(--text-small);
   line-height: var(--text-small--line-height);
   border: var(--border-hairline) solid var(--edge);
@@ -104,10 +92,7 @@
    */
   color: var(--text-heading);
   white-space: nowrap;
-  /* 默认「吸」在线后：顶部圆角藏进线里，只有下缘露出 */
-  transform: translateY(calc(-1 * var(--space-2)));
   transition:
-    transform var(--duration-base) var(--ease-out-soft),
     border-color var(--duration-fast) var(--ease-out-soft),
     box-shadow var(--duration-fast) var(--ease-out-soft),
     background-color var(--duration-fast) var(--ease-out-soft);
@@ -131,8 +116,7 @@
 }
 
 /*
- * 当前选中：不位移（位移留给 hover，避免选中便签与线之间出现缝），
- * 靠 accent 描边 + 纸色压深一档区分。
+ * 当前选中：靠 accent 描边 + 纸色压深一档区分，不靠位移。
  */
 .explore-filter__option[aria-current='page'] {
   border-color: var(--accent-strong);
@@ -157,11 +141,10 @@
   background: color-mix(in srgb, var(--note-ochre) 84%, var(--text-primary));
 }
 
-/* hover / focus：整张纸从线后抽出来，纸色略深（与 tag-note 的悬停反馈一致） */
+/* hover / focus：描边提亮 + 纸色略深（与 tag-note 的悬停反馈一致） */
 .explore-filter__option:hover,
 .explore-filter__option:focus-visible {
   border-color: var(--accent-strong);
-  transform: translateY(0);
 }
 
 .explore-filter__option:not([aria-current='page']):hover:nth-child(1),
