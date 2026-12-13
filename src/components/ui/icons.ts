@@ -64,6 +64,8 @@ export const ICON = {
   mail: 'i-mingcute-mail-line',
   /** 心情 */
   mood: 'i-mingcute-face-line',
+  /** Markdown / GFM 说明（评论区工具条提示） */
+  markdown: 'i-mingcute-markdown-line',
   /** 天气 */
   weather: 'i-mingcute-cloud-line',
   /** 地点 */

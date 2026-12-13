@@ -113,6 +113,22 @@ function triggerLoadMore() {
   observer.trigger()
 }
 
+/** jsdom 的 matchMedia 恒不匹配：先存原值，窄屏用例按查询词覆写 */
+const originalMatchMedia = window.matchMedia
+
+function mockNarrowScreen() {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('width < 40rem'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
 function fillForm(value = { author: '喵二', mail: 'a@b.co', text: '写得不错' }) {
   fireEvent.change(screen.getByLabelText('昵称'), { target: { value: value.author } })
   fireEvent.change(screen.getByLabelText('邮箱（不公开）'), { target: { value: value.mail } })
@@ -124,6 +140,8 @@ function fillForm(value = { author: '喵二', mail: 'a@b.co', text: '写得不�
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  // matchMedia 由窄屏用例按需覆写，跑完还原，避免串到别的用例
+  window.matchMedia = originalMatchMedia
 })
 
 beforeEach(() => {
@@ -558,5 +576,59 @@ describe('回复', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '取消回复' }))
     expect(screen.queryByRole('form', { name: /^回复/ })).toBeNull()
+  })
+})
+
+describe('评论表单（手机窄屏）', () => {
+  function mount() {
+    return render(
+      <CommentsThread refId="42" timeZone="Asia/Shanghai" allowGuest initial={page()} />,
+    )
+  }
+
+  it('颜文字面板改为底部托盘：portal 到 body，关闭按钮可收', () => {
+    mockNarrowScreen()
+    mount()
+    const textarea = screen.getByLabelText('评论', {
+      selector: 'textarea',
+    }) as HTMLTextAreaElement
+
+    fireEvent.click(screen.getByLabelText('插入颜文字'))
+    const sheet = document.querySelector('.bottom-sheet.comment-composer__picker-sheet')
+    expect(sheet).not.toBeNull()
+    // 托盘形态挂在全局 BottomSheet 上（与赞赏托盘、导航抽屉同款），且 portal 到 body
+    expect(sheet!.parentElement).toBe(document.body)
+    const dialog = within(sheet as HTMLElement).getByRole('dialog', { name: '插入颜文字' })
+    expect(within(dialog).getByRole('button', { name: '(o^▽^o)' })).toBeTruthy()
+
+    // 托盘头部有关闭按钮；点条目仍插入文本并收掉托盘
+    expect(within(sheet as HTMLElement).getByRole('button', { name: '关闭面板' })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: '(o^▽^o)' }))
+    expect(textarea.value).toBe('(o^▽^o)')
+    expect(document.querySelector('.comment-composer__picker-sheet')).toBeNull()
+
+    // 再开一次，用头部关闭按钮收
+    fireEvent.click(screen.getByLabelText('插入颜文字'))
+    expect(document.querySelector('.comment-composer__picker-sheet')).not.toBeNull()
+    fireEvent.click(
+      within(document.querySelector('.comment-composer__picker-sheet') as HTMLElement).getByRole(
+        'button',
+        { name: '关闭面板' },
+      ),
+    )
+    expect(document.querySelector('.comment-composer__picker-sheet')).toBeNull()
+  })
+
+  it('emoji 面板同样走底部托盘，Esc 收起', () => {
+    mockNarrowScreen()
+    mount()
+
+    fireEvent.click(screen.getByLabelText('插入 Emoji'))
+    const sheet = document.querySelector('.bottom-sheet.comment-composer__picker-sheet')
+    expect(sheet).not.toBeNull()
+    expect(within(sheet as HTMLElement).getByRole('dialog', { name: '插入 Emoji' })).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.querySelector('.comment-composer__picker-sheet')).toBeNull()
   })
 })

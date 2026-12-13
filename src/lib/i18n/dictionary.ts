@@ -238,6 +238,7 @@ const zhCN = {
   'comments.markdownHint': '支持 Markdown 与 GFM',
   'comments.emojiPicker': '插入 Emoji',
   'comments.kaomojiPicker': '插入颜文字',
+  'comments.pickerClose': '关闭面板',
   'comments.fieldRequiredHint': '请填写该字段',
   'comments.urlHint': '选填，你有社交链接或者网站都可以填写哦～',
 
@@ -792,6 +793,7 @@ const en: Record<MessageKey, string> = {
   'comments.markdownHint': 'Markdown and GFM supported',
   'comments.emojiPicker': 'Insert emoji',
   'comments.kaomojiPicker': 'Insert kaomoji',
+  'comments.pickerClose': 'Close picker',
   'comments.fieldRequiredHint': 'This field is required',
   'comments.urlHint': 'Optional — feel free to add a social profile or website',
 

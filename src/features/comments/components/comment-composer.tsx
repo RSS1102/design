@@ -9,8 +9,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { createPortal } from 'react-dom'
+import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
+import { cn } from '@/lib/utils/cn'
 import { iconClass } from '@/components/ui/icons'
 import { KAOMOJI } from '../kaomoji-list'
 import { CommentEmojiPicker } from './emoji-picker'
@@ -119,7 +122,7 @@ export function CommentComposer({
   const whisperHintId = useId()
   const compact = variant === 'reply'
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const pickerRef = useRef<HTMLDivElement>(null)
+  const pickerRef = useRef<HTMLSpanElement>(null)
 
   /** 把选中的表情插到光标处（没有光标信息时追加到末尾），插入后焦点回 textarea */
   const insertAtCursor = useCallback(
@@ -143,16 +146,22 @@ export function CommentComposer({
     [text],
   )
 
-  // 浮层打开时：Esc 关闭、点浮层外部关闭
+  // 浮层打开时：Esc 关闭、点浮层外部关闭。
+  // 托盘形态下面板 portal 到 body，不再挂在触发器容器里，
+  // 「点外部」的命中范围改为触发按钮 + 托盘面板本身。
+  const triggerRef = useRef<HTMLSpanElement>(null)
+  const trayPanelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!picker) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setPicker(null)
     }
     function onPointerDown(event: PointerEvent) {
-      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
-        setPicker(null)
-      }
+      const target = event.target as Node
+      if (pickerRef.current?.contains(target)) return
+      if (triggerRef.current?.contains(target)) return
+      if (trayPanelRef.current?.contains(target)) return
+      setPicker(null)
     }
     document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown)
@@ -161,6 +170,58 @@ export function CommentComposer({
       document.removeEventListener('pointerdown', onPointerDown)
     }
   }, [picker])
+
+  // 手机形态：emoji/颜文字面板从底部弹出全局托盘（与赞赏托盘、导航抽屉同款）。
+  // 订阅断点而不是打开时测一次：转屏时形态跟随，且 useSyncExternalStore
+  // 的 getServerSnapshot 固定为桌面形态，水合与服务端输出一致。
+  const NARROW_QUERY = '(width < 40rem)'
+  const isNarrow = useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return () => {}
+      }
+      const media = window.matchMedia(NARROW_QUERY)
+      media.addEventListener('change', onStoreChange)
+      return () => media.removeEventListener('change', onStoreChange)
+    },
+    // 老环境（jsdom / 旧浏览器）没有 matchMedia：一律按桌面形态
+    () =>
+      typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY).matches : false,
+    () => false,
+  )
+
+  /** 面板内容：emoji（懒加载 picker）与颜文字共用；内嵌浮层与底部托盘复用同一份 */
+  const pickerPanel =
+    picker === 'emoji' ? (
+      <div
+        role="dialog"
+        aria-label={t(locale, 'comments.emojiPicker')}
+        className="comment-composer__picker-panel comment-composer__picker-panel--emoji"
+      >
+        <CommentEmojiPicker onClose={() => setPicker(null)} onEmojiSelect={insertAtCursor} />
+      </div>
+    ) : picker === 'kaomoji' ? (
+      <div
+        role="dialog"
+        aria-label={t(locale, 'comments.kaomojiPicker')}
+        className="comment-composer__picker-panel comment-composer__picker-panel--kaomoji"
+      >
+        <div className="comment-composer__picker-grid comment-composer__picker-grid--kaomoji">
+          {KAOMOJI.map((kaomoji, index) => (
+            <button
+              // 原版数据里有重复条目，key 用下标
+              key={`${index}-${kaomoji}`}
+              type="button"
+              aria-label={kaomoji}
+              onClick={() => insertAtCursor(kaomoji)}
+              className="comment-composer__picker-item"
+            >
+              {kaomoji}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null
 
   function remember(next: Draft) {
     try {
@@ -331,108 +392,93 @@ export function CommentComposer({
 
         {/* 常驻工具条（嵌在内容框底部，不封线）：左侧 Markdown 提示 + emoji/颜文字，右侧计数、悄悄话与发送 */}
         <div className="comment-composer__toolbar">
-        <div className="comment-composer__toolbar-left">
-          {!compact ? (
-            <span className="comment-composer__markdown-hint">
-              {t(locale, 'comments.markdownHint')}
-            </span>
-          ) : null}
-
-          <span className="comment-composer__pickers" ref={pickerRef}>
-            <button
-              type="button"
-              aria-label={t(locale, 'comments.emojiPicker')}
-              aria-expanded={picker === 'emoji'}
-              onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}
-              className="comment-composer__picker-toggle"
-            >
-              <i className={iconClass('mood', 'size-[1.05rem]')} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={t(locale, 'comments.kaomojiPicker')}
-              aria-expanded={picker === 'kaomoji'}
-              onClick={() => setPicker(picker === 'kaomoji' ? null : 'kaomoji')}
-              className="comment-composer__picker-toggle comment-composer__picker-toggle--kaomoji"
-            >
-              <span aria-hidden="true">ᗜˬᗜ</span>
-            </button>
-
-            {picker === 'emoji' ? (
-              <div
-                role="dialog"
-                aria-label={t(locale, 'comments.emojiPicker')}
-                className="comment-composer__picker-panel comment-composer__picker-panel--emoji"
-              >
-                <CommentEmojiPicker
-                  onClose={() => setPicker(null)}
-                  onEmojiSelect={insertAtCursor}
-                />
-              </div>
-            ) : null}
-
-            {picker === 'kaomoji' ? (
-              <div
-                role="dialog"
-                aria-label={t(locale, 'comments.kaomojiPicker')}
-                className="comment-composer__picker-panel comment-composer__picker-panel--kaomoji"
-              >
-                <div className="comment-composer__picker-grid comment-composer__picker-grid--kaomoji">
-                  {KAOMOJI.map((kaomoji, index) => (
-                    <button
-                      // 原版数据里有重复条目，key 用下标
-                      key={`${index}-${kaomoji}`}
-                      type="button"
-                      aria-label={kaomoji}
-                      onClick={() => insertAtCursor(kaomoji)}
-                      className="comment-composer__picker-item"
-                    >
-                      {kaomoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </span>
-        </div>
-
-        <div className="comment-composer__toolbar-right">
-          <span className="comment-composer__count">
-            {text.length}/{COMMENT_LIMITS.text}
-          </span>
-
-          <div className="comment-composer__whisper">
-            <label className="comment-composer__whisper-toggle">
-              <input
-                type="checkbox"
-                checked={isWhispers}
-                onChange={(event) => setIsWhispers(event.target.checked)}
-                aria-describedby={whisperHintId}
-                className="comment-composer__whisper-check"
-              />
-              <span className="comment-composer__whisper-label">
-                {t(locale, 'comments.whisper')}
+          <div className="comment-composer__toolbar-left">
+            {!compact ? (
+              <span className="comment-composer__markdown-hint">
+                {/* 手机端：文字收进说明气泡，只留一枚 Markdown 图标（完整字面量走 icons.ts，摇树可中） */}
+                <i
+                  className="comment-composer__markdown-icon"
+                  title={t(locale, 'comments.markdownHint')}
+                >
+                  <i className={iconClass('markdown', 'size-[1.05rem]')} aria-hidden="true" />
+                </i>
+                <span className="comment-composer__markdown-hint-text">
+                  {t(locale, 'comments.markdownHint')}
+                </span>
               </span>
-            </label>
-            <span id={whisperHintId} role="tooltip" className="comment-composer__whisper-tooltip">
-              {t(locale, 'comments.whisperHint')}
+            ) : null}
+
+            <span
+              className="comment-composer__pickers"
+              ref={(node) => {
+                triggerRef.current = node
+                pickerRef.current = node
+              }}
+            >
+              <button
+                type="button"
+                aria-label={t(locale, 'comments.emojiPicker')}
+                aria-expanded={picker === 'emoji'}
+                onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}
+                className="comment-composer__picker-toggle"
+              >
+                <i className={iconClass('mood', 'size-[1.05rem]')} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={t(locale, 'comments.kaomojiPicker')}
+                aria-expanded={picker === 'kaomoji'}
+                onClick={() => setPicker(picker === 'kaomoji' ? null : 'kaomoji')}
+                className="comment-composer__picker-toggle comment-composer__picker-toggle--kaomoji"
+              >
+                <span aria-hidden="true">ᗜˬᗜ</span>
+              </button>
+
+              {/* 内嵌浮层只在桌面形态挂载：手机形态下面板走底部托盘（portal 到 body），
+                  同一份面板不再在触发器容器里渲染一遍，避免两份同屏 */}
+              {!isNarrow ? pickerPanel : null}
             </span>
           </div>
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="folio-btn folio-btn--ghost folio-btn--sm comment-composer__submit"
-          >
-            {pending ? null : <i className={iconClass('send', 'size-[1em]')} aria-hidden="true" />}
-            {pending
-              ? t(locale, 'comments.submitting')
-              : parentId
-                ? t(locale, 'comments.reply')
-                : t(locale, 'comments.submit')}
-          </button>
+          <div className="comment-composer__toolbar-right">
+            <span className="comment-composer__count">
+              {text.length}/{COMMENT_LIMITS.text}
+            </span>
+
+            <div className="comment-composer__whisper">
+              <label className="comment-composer__whisper-toggle">
+                <input
+                  type="checkbox"
+                  checked={isWhispers}
+                  onChange={(event) => setIsWhispers(event.target.checked)}
+                  aria-describedby={whisperHintId}
+                  className="comment-composer__whisper-check"
+                />
+                <span className="comment-composer__whisper-label">
+                  {t(locale, 'comments.whisper')}
+                </span>
+              </label>
+              <span id={whisperHintId} role="tooltip" className="comment-composer__whisper-tooltip">
+                {t(locale, 'comments.whisperHint')}
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              disabled={pending}
+              className="folio-btn folio-btn--ghost folio-btn--sm comment-composer__submit"
+            >
+              {pending ? null : (
+                <i className={iconClass('send', 'size-[1em]')} aria-hidden="true" />
+              )}
+              {pending
+                ? t(locale, 'comments.submitting')
+                : parentId
+                  ? t(locale, 'comments.reply')
+                  : t(locale, 'comments.submit')}
+            </button>
+          </div>
         </div>
-      </div>
       </div>
 
       {message ? (
@@ -446,6 +492,46 @@ export function CommentComposer({
           {message.text}
         </span>
       ) : null}
+
+      {/* 手机形态：面板从底部弹出全局托盘（与赞赏托盘、导航抽屉同款），portal 到
+          body 脱离评论区的层叠与裁剪；桌面形态保持工具条上方的内嵌展开。 */}
+      {isNarrow && pickerPanel && typeof document !== 'undefined'
+        ? createPortal(
+            <BottomSheet
+              variant="donate"
+              panelRef={trayPanelRef}
+              className="comment-composer__picker-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={
+                picker === 'emoji'
+                  ? t(locale, 'comments.emojiPicker')
+                  : t(locale, 'comments.kaomojiPicker')
+              }
+            >
+              {/* 托盘的贴底形态在共享 CSS 里，内部排布与留白归业务类 */}
+              <div className="comment-composer__picker-sheet-body">
+                <div className="comment-composer__picker-sheet-head">
+                  <span className="comment-composer__picker-sheet-title">
+                    {picker === 'emoji'
+                      ? t(locale, 'comments.emojiPicker')
+                      : t(locale, 'comments.kaomojiPicker')}
+                  </span>
+                  <button
+                    type="button"
+                    className="comment-composer__picker-sheet-close"
+                    aria-label={t(locale, 'comments.pickerClose')}
+                    onClick={() => setPicker(null)}
+                  >
+                    <i className={cn('i-mingcute-close-line')} aria-hidden="true" />
+                  </button>
+                </div>
+                {pickerPanel}
+              </div>
+            </BottomSheet>,
+            document.body,
+          )
+        : null}
     </form>
   )
 }

@@ -1017,6 +1017,11 @@
 }
 
 .comment-composer__markdown-hint {
+  /* 用 flex 而不是默认的行内文本：手机端这里只有一枚图标，行内盒会按基线坐进
+     行高的降部里，比同排的 emoji / 颜文字按钮高 2~3px（图标"浮"上去）。
+     flex 让图标盒直接按中心对齐，和按钮同一条中线。 */
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-sans);
   font-size: var(--text-meta);
   color: var(--text-secondary);
@@ -1026,6 +1031,75 @@
 .comment-composer__markdown-hint b {
   font-weight: 500;
   text-decoration: underline;
+}
+
+/* Markdown 图标：桌面收着（工具条只留文字提示），手机端才露出来。
+   给它和 emoji / 颜文字按钮同样大的盒子（1.75rem），图标才是"同排按钮里的一个"，
+   否则窄的盒子和 28px 按钮并排时中线对不齐。 */
+.comment-composer__markdown-icon {
+  display: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--text-secondary);
+}
+
+/* 表情面板的托盘形态（仅手机端挂载）：贴底圆角等共享形态归 BottomSheet，
+   这里只管内部——头部一行（标题 + 关闭），面板本体吃掉剩余高度并自己滚动。 */
+.comment-composer__picker-sheet-body {
+  display: flex;
+  flex-direction: column;
+  max-height: min(70dvh, 28rem);
+  /* 贴底形态要避开手机底部安全区（与赞赏托盘同款处理） */
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.comment-composer__picker-sheet-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.comment-composer__picker-sheet-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  color: var(--text-heading);
+}
+
+.comment-composer__picker-sheet-close {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+}
+
+.comment-composer__picker-sheet-close:hover {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+.comment-composer__picker-sheet-close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* 托盘里的面板脱掉内嵌浮层的那套绝对定位/浮起外壳，只保留宽度约束 */
+.comment-composer__picker-sheet .comment-composer__picker-panel {
+  position: static;
+  bottom: auto;
+  left: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .comment-composer__pickers {
@@ -1246,8 +1320,56 @@
     padding-left: 0.75rem;
   }
 
+  /* 手机宽度下元信息整块可能被最宽的徽章（置顶/回复对象）撑到溢出：
+     允许子项在放不下时收缩并断词，时间戳与徽章保持整词 */
+  .comment__meta {
+    min-width: 0;
+  }
+
+  /* 只有「回复给谁」的徽章可能拖出超长 URL 式名字：允许它断词，
+     其余徽章（置顶）与时间戳保持整词，不碎成竖排 */
+  .comment__meta > .comment__target {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .comment-composer__toolbar {
+    /* 工具条两侧内容多（提示、计数、悄悄话、发送），手机宽度必须允许换行，
+       否则 nowrap 的计数与发送键会把 emoji 入口挤出可视区 */
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
   .comment-composer__toolbar-right {
     gap: 0.5rem;
+    /* 计数/悄悄话/发送是一组动作区，靠右成组换行，不被拦腰拆开 */
+    margin-left: auto;
+  }
+
+  /* 提示文字收成 Markdown 图标（完整字面量类名在 icons.ts 里，摇树可中） */
+  .comment-composer__markdown-hint-text {
+    display: none;
+  }
+
+  .comment-composer__markdown-icon {
+    display: grid;
+  }
+
+  .comment-composer__count {
+    display: none;
+  }
+
+  /* emoji 面板内部是 ferrucc 的 12 列网格，满宽托盘上格子会大到失真：
+     面板收窄居中，和桌面浮层同一宽度 */
+  .comment-composer__picker-sheet .comment-composer__picker-panel--emoji {
+    width: min(100%, 25rem);
+    margin-inline: auto;
+  }
+
+  /* 托盘形态下，触发器容器里那份内嵌浮层不再渲染（组件按窄屏走 portal），
+     这里只兜底：万一内嵌面板残留在 DOM 里也立刻藏掉，避免两份面板同屏 */
+  .comment-composer__pickers > .comment-composer__picker-panel {
+    display: none;
   }
 }
 
