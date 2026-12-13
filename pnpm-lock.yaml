@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@ferrucc-io/emoji-picker':
         specifier: 0.1.2
-        version: 0.1.2(@babel/core@7.29.13)(@babel/template@7.29.7)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        version: 0.1.2(@babel/core@7.29.17)(@babel/template@7.29.17)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@mx-space/api-client':
         specifier: 6.0.0
         version: 6.0.0
@@ -3521,11 +3521,11 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@ferrucc-io/emoji-picker@0.1.2(@babel/core@7.29.13)(@babel/template@7.29.7)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@ferrucc-io/emoji-picker@0.1.2(@babel/core@7.29.17)(@babel/template@7.29.17)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@tanstack/react-virtual': 3.14.34(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
-      jotai: 2.20.3(@babel/core@7.29.13)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1)
+      jotai: 2.20.3(@babel/core@7.29.17)(@babel/template@7.29.17)(@types/react@19.3.3)(react@19.3.1)
       node-emoji: 2.2.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -5538,10 +5538,10 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  jotai@2.20.3(@babel/core@7.29.13)(@babel/template@7.29.7)(@types/react@19.3.3)(react@19.3.1):
+  jotai@2.20.3(@babel/core@7.29.17)(@babel/template@7.29.17)(@types/react@19.3.3)(react@19.3.1):
     optionalDependencies:
-      '@babel/core': 7.29.13
-      '@babel/template': 7.29.7
+      '@babel/core': 7.29.17
+      '@babel/template': 7.29.17
       '@types/react': 19.3.3
       react: 19.3.1
 
