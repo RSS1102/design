@@ -107,8 +107,33 @@
 | 全局     | 空态 / 错误态 / 加载态                             | 已实现   | —                                                                | `src/components/ui/{empty-state,error-state,page-loading}.tsx`                         | 自主               | 代码审阅                                                            | 空态与错误态严格区分：列表为空不是失败                                                                                                                                                                                                                                                        |
 | 全局     | 页面级 loading 骨架 | 已实现 | — | `src/components/ui/page-loading.tsx`、`page-loading-articles.tsx`、`src/app/{posts,tags/[tag],categories/[slug],notes/list,notes/series/[slug],explore,projects,says,friends}/loading.tsx` | 自主 | `tests/page-loading.test.tsx` + SSR 流实测 | 列表路由挂 `PageLoading`（`rows` / `rows-excerpt` / `timeline` / `timeline-years` 四种形状）；`/posts` 是两栏布局，走独立的 `PageLoadingArticles`（置顶卡片 + 计数行 + 文章流 + 18rem 侧栏）；**详情页刻意不挂**——`loading.tsx` 会让响应立刻流式输出，`notFound()` 只能落在 200 之后，硬 404 变软 404。骨架含 `aria-busy` + `sr-only` 文案 + `animate-pulse` 占位块（`--surface-sunk`），不做全屏 spinner |
 | 全局     | 打印样式 | 已实现 | — | `src/design-system/styles/print.css` | 自主 | `tests/print-css.test.ts` + 浏览器 print 媒体实测 | 隐藏导航/占位/浮标/阅读辅助/弹层/评论/页脚/材质层（`display: none`，不用 `visibility`——后者仍占位出空白页）；`.reading-sheet` 去底去边去影；长代码与表格**允许**跨页；链接不展开 URL |
+| 全局     | 弹层 · 全局弹窗（Dialog）                          | 已实现   | —                                                                | `src/components/ui/dialog.tsx`、`src/design-system/styles/{reading,controls}.css`      | 自主 + 参考（Shiro） | `tests/subscribe-modal.test.tsx`、`tests/friend-application.test.tsx` | **标准**：两态 `modal`（居中 + ink 遮罩 + 锁滚动 + `aria-modal`）与 `floating`（居中浮层 / 无遮罩 / 不锁滚动，订阅用）；结构件 `head` / `body` / `foot` + 三档宽度 sm 26rem · md 34rem · lg 46rem；材质是厚玻璃 L3（`--dialog-backdrop` 96% + 24px blur + `--glass-thick-shadow` + 顶缘内高光），遮罩只压暗不造玻璃（`--scrim-ink` + `--scrim-veil-blur`）；Esc / 点遮罩 / 关闭按钮都能关，焦点进入面板并圈定、关闭后归还触发元素。**手机不再用 CSS 把 Dialog 掰成托盘**（见 3.1） |
+| 全局     | 弹层 · 全局底部托盘（BottomSheet）                 | 已实现   | —                                                                | `src/components/ui/{bottom-sheet,sheet-handle,responsive-dialog}.tsx`、`src/design-system/styles/bottom-sheet.css` | 自主（对齐 Shiro 的贴底形态） | `tests/nav-menu.test.tsx`、`tests/subscribe-modal.test.tsx` + Playwright 390×844 实测 | **标准**：满宽贴视口底、上缘 `--radius-sheet` 1.5rem / 下缘 0、实色 `--surface-raised`（贴底那条边要压住正文，玻璃在手机上只会把文字灰度化）、上缘 `--nav-edge` 细描边 + `--nav-shadow`；高度按内容自适应、`--nav-panel-max` 50dvh 封顶（二级窗口走 `.bottom-sheet--dialog` 放宽到 90dvh）；身份 `--nav`（z-base，垫在胶囊下）与 `--donate`（z-modal）；`data-motion=enter/leave` 走 `bottom-sheet-up-in/out`，`prefers-reduced-motion` 全关；收起**只有把手** `.sheet-handle`（拖过 96px 或点一下，`touch-action: none` 只写在把手上），托盘里不挂「×」 |
 | 无障碍   | 系统高对比度 | 已实现 | — | `src/design-system/styles/forced-colors.css` | 自主 | `tests/forced-colors.test.ts` + Chromium `forced-colors` 模拟 | 只加系统色（`Canvas` / `CanvasText` / `Highlight`）与结构，不加新颜色：玻璃与浮层还原实色 + 实线边、当前页/当前目录项加粗下划线、代码块与便利贴补边、焦点环用 `Highlight`；光斑与材质装饰隐藏。`prefers-contrast: more` 单独处理（保留配色，只加强边框） |
 | 无障碍   | 跳转正文 / 可见焦点                                | 已实现   | —                                                                | `src/app/layout.tsx`、各组件                                                           | 自主               | 未做 axe 扫描                                                       | 跳转链接默认移出视口、聚焦时出现；`prefers-reduced-motion` 在材质层降级                                                                                                                                                                                                                       |
+
+---
+
+### 3.1 全局弹层标准（Dialog / 底部托盘，事实标准）
+
+二级窗口只有两种外壳，**不许再各写一套**：
+
+| 设定项        | 标准                                                                                                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 选壳          | 宽屏 `Dialog`，手机 `BottomSheet`。统一走 `ui/responsive-dialog.tsx`：它按 `(width < 40rem)` 选壳并接管托盘侧的全部契约；调用方只给内容，不写窄屏 CSS 覆盖，也不自己 `createPortal` |
+| 结构件        | 内容一律用 `DialogHeader` + `.folio-dialog__body`（可选 `.folio-dialog__foot`）。两套壳都装这套结构件，所以**换壳不换版式**——排版差异为零，动的只有外壳 |
+| 关闭按钮      | 桌面面板右上角挂 `.folio-dialog__close`；手机托盘**不挂**——收起交给把手。`DialogHeader` 的 `showClose` 由外壳决定，业务不要自己判断 |
+| 把手          | `.sheet-handle`（`ui/sheet-handle.tsx`）是托盘唯一的手势区：往下拖过 96px 收起、未过弹回、直接点一下也收。`touch-action: none` 只写在把手上，托盘内的列表照常滚。导航抽屉与二级窗口共用这一份，不再复制手势代码 |
+| 宽度          | Dialog 三档 `sm 26rem` / `md 34rem` / `lg 46rem`（`--max-width` 来自 `controls.css`）；托盘一律满宽贴底，不设最大宽度 |
+| 高度          | Dialog 面板 `min(86dvh, 54rem)`（手机全屏，见下表）；托盘按内容自适应、`50dvh` 封顶（`--nav-panel-max` 只给导航/赞赏那种短面板）；二级窗口走托盘时用 `.bottom-sheet--dialog` 的 `90dvh` |
+| 材质          | Dialog 面板 = 厚玻璃 L3（`--dialog-backdrop` + `--glass-thick-shadow` + 顶缘内高光）；**托盘 = 实色 `--surface-raised`**，不叠玻璃——贴底那条边要压住正文，毛玻璃只会让表单文字发灰。两者都不是「统一一个颜色」：玻璃与实色的分档就是层次 |
+| 遮罩 / 命中层 | Dialog `modal` 用 `--scrim-ink` + `--scrim-veil-blur`；`floating` 透明。托盘用 `.sheet-hit`（固定满屏、透明、z-modal 之下）承接「点外部关闭」，不额外压暗页面 |
+| 动效          | Dialog `rise-in` / 遮罩 `fade-in`；托盘 `data-motion='enter'` → `bottom-sheet-up-in`、`'leave'` → `bottom-sheet-up-out`，拖拽关闭时 `data-drag-dismissed` 关掉 CSS 动画改由脚本收尾。`prefers-reduced-motion` 全部降为 0 |
+| 交互契约      | Esc 关闭、点外部关闭、焦点进入面板并在面板内 Tab 循环、关闭后归还触发元素——两种壳一致。**滚动锁跟随形态**：`floating` 不锁（订阅是能继续滚页面的轻浮层），`modal` 锁，换成托盘也不改变这个语义 |
+| 层级          | Dialog `--z-modal`；托盘 `--nav` 用 `--z-base`（垫在底部胶囊之下）、`--donate` 与二级窗口用 `--z-modal` |
+| 手机（<40rem）| Dialog 走全屏形态（AI 精读、其它模态窗口），`floating` 保留居中卡片 + `1rem` 安全区内边距；二级窗口不再借此伪装托盘——托盘就是托盘，别再让两段 `@media` 互相覆盖 |
+
+**禁止事项**：① 在窄屏用 `.folio-dialog__panel` 的覆盖把 Dialog 掰成托盘（历史上这个写法被后面的全屏块盖掉过，订阅因此在手机上"又变回弹窗"）；② 给托盘再挂一个「×」；③ 复制一套拖拽手势；④ 给托盘加玻璃或圆角下缘。
 
 ---
 
