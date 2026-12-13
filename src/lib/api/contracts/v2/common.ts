@@ -47,6 +47,10 @@ export type IsoDateString = string
 /**
  * 图片/附件
  * 实测字段：src / type / width / height / accent / blur_hash
+ *
+ * 占位 hash 有两代：线上 core 仍在发 `blur_hash`（blurhash，base83），
+ * 仓库里的 core 已迁到 `thumbhash`（迁移 0015_blurhash_to_thumbhash）。
+ * 两个字段都收，前端按「有哪个用哪个」解码，core 升级时不用改主题。
  */
 export interface V2Image {
   src: string
@@ -55,6 +59,7 @@ export interface V2Image {
   accent?: string
   type?: 'image' | 'video' | string
   blur_hash?: string | null
+  thumbhash?: string | null
 }
 
 /** 实体 ID：v12 的 EntityId 序列化为字符串 */

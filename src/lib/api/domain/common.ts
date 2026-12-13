@@ -27,6 +27,10 @@ export interface Attachment {
   width?: number
   height?: number
   accent?: string
+  /** blurhash（线上 core 的 `blur_hash`） */
+  blurHash?: string
+  /** thumbhash（core 迁移 0015 之后） */
+  thumbHash?: string
   kind: 'image' | 'video'
 }
 

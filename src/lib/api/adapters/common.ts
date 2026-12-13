@@ -63,6 +63,8 @@ export function toAttachment(image: V2Image | null | undefined): Attachment | nu
     width: numberOrNull(image.width) ?? undefined,
     height: numberOrNull(image.height) ?? undefined,
     accent: stringOrNull(image.accent) ?? undefined,
+    blurHash: stringOrNull(image.blur_hash) ?? undefined,
+    thumbHash: stringOrNull(image.thumbhash) ?? undefined,
     kind: image.type === 'video' ? 'video' : 'image',
   }
 }
