@@ -20,9 +20,10 @@
  * 低于媒体预览 / 弹窗。
  */
 
-.md-link-pop {
-  position: fixed;
-  z-index: var(--z-overlay);
+/* 卡片本体是共享的：正文链接的 URL 浮窗与 meta 行的「最后编辑」预览
+   属于同一种浮窗语言，改一处两边一起变，避免日后各飘各的。 */
+.md-link-pop,
+.meta-time__bubble {
   max-width: min(420px, calc(100vw - 16px));
   padding: 0.4em 0.7em;
   border: 1px solid var(--edge);
@@ -30,7 +31,52 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-raised);
   pointer-events: none; /* 纯提示，不抢指针 / 不挡点击 */
+}
+
+.md-link-pop {
+  position: fixed;
+  z-index: var(--z-overlay);
   animation: md-link-pop-in var(--duration-base) cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* meta 行的「最后编辑」预览（created-time.tsx 生产）
+ *
+ * 和链接浮窗同一张卡、同一条进场缓动，区别只有两点：
+ *   1. 锚在日期下方，用 CSS 定位（不需要 JS 量位置 —— 日期就在原处，不跟指针走）；
+ *   2. 显隐是 hover / focus 驱动，退场只淡出 0.2s（和链接浮窗一致，不回弹）。
+ * 位移只在进场时发生：退场那条 transition 里把 transform 的时长压成 0，
+ * 延迟到淡出结束再归位，看起来就是「浮出来 → 淡掉」，不会先掉下去再消失。
+ */
+.meta-time__bubble {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: max-content;
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  letter-spacing: normal;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0s linear 0.2s,
+    visibility 0s linear 0.2s;
+}
+
+.meta-time:hover .meta-time__bubble,
+.meta-time:focus-within .meta-time__bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--duration-base) ease-out,
+    transform var(--duration-base) cubic-bezier(0.34, 1.56, 0.64, 1),
+    visibility 0s;
 }
 
 .md-link-pop--out {

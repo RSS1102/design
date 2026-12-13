@@ -95,6 +95,7 @@ const zhCN = {
   'meta.readCount': '{count} 次阅读',
   'meta.likeCount': '{count} 次喜欢',
   'meta.updated': '更新于 {date}',
+  'meta.lastEdited': '最后编辑于 {date}',
   'meta.listSummary': '共 {total} 篇 · 第 {page} / {pages} 页',
 
   // ── 首页 ───────────────────────────────────────────────────────
@@ -652,6 +653,7 @@ const en: Record<MessageKey, string> = {
   'meta.readCount': '{count} reads',
   'meta.likeCount': '{count} likes',
   'meta.updated': 'Updated {date}',
+  'meta.lastEdited': 'Last edited {date}',
   'meta.listSummary': '{total} total · page {page} / {pages}',
 
   'home.kicker': 'Articles · Notes · Archive',

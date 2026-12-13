@@ -9,6 +9,7 @@ import { AiDisclosure } from '@/components/reading/ai-disclosure'
 import { ArticleCopyright } from '@/components/reading/article-copyright'
 import { ArticleInfo } from '@/components/reading/article-info'
 import { ReadingAside } from '@/components/reading/reading-tools'
+import { CreatedTime } from '@/components/reading/created-time'
 import { StaleBanner } from '@/components/reading/stale-banner'
 import { requireFeature } from '@/core/registry/guard'
 import { getThemeConfig } from '@/core/config/theme'
@@ -233,7 +234,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
               {/* 元信息行只留时间与阅读数据；喜欢 / 分享 / 订阅在操作栏，赞赏在阅读辅助栏。 */}
               <div className="meta rounded-rule-top mt-7 flex flex-wrap items-center gap-x-1 border-t border-dashed border-[var(--edge)] pt-4">
-                <time dateTime={article.createdAt}>{formatDate(article.createdAt, timeZone)}</time>
+                <CreatedTime
+                  createdAt={article.createdAt}
+                  modifiedAt={article.modifiedAt}
+                  timeZone={timeZone}
+                  locale={locale}
+                />
                 {estimate ? (
                   <span className="meta-sep inline-flex items-center gap-1">
                     <i className={iconClass('duration', 'size-[0.9em]')} aria-hidden="true" />

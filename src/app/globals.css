@@ -1479,6 +1479,27 @@ details[open] > .nav-group__summary .nav-group__chevron {
   color: var(--text-tertiary);
 }
 
+/* ── 创建时间的「最后编辑」预览 ────────────────────────────────
+ * meta 行照旧只显示创建日期，版式一点不动；悬停时在日期下方浮出
+ * 与正文链接 URL 浮窗（.md-link-pop）同一张卡：白卡、细边、轻阴影、
+ * 弹簧进场。卡片本体与动画定义在 link-pop.css（这是同一种「浮窗语言」），
+ * 这里只管锚点与显隐。
+ */
+
+.meta-time {
+  position: relative;
+  display: inline-block;
+}
+
+.meta-time > time {
+  cursor: help;
+  border-radius: var(--radius-xs);
+}
+
+.meta-time > time:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
 
 /* 导航标签的字号/字重已在 `.nav-link` / `.nav-row` 里各自定义：
    快捷栏用 500 字重的 small，菜单条目用常规字重 —— 层级差在字重与行高，

@@ -10,6 +10,7 @@ import { AiDisclosure } from '@/components/reading/ai-disclosure'
 import { ArticleInfo } from '@/components/reading/article-info'
 import { LICENSE_URL } from '@/components/reading/article-copyright'
 import { ReadingAside } from '@/components/reading/reading-tools'
+import { CreatedTime } from '@/components/reading/created-time'
 import { StaleBanner } from '@/components/reading/stale-banner'
 import { ArticleRoomJoin } from '@/components/realtime/article-room-join'
 import { requireFeature } from '@/core/registry/guard'
@@ -40,7 +41,7 @@ import { isRealtimeEnabled } from '@/lib/realtime/config'
 import { PasswordGate } from '@/features/diaries/components/password-gate'
 import { NoteLeftSidebar, pickTopicNotes } from '@/features/diaries'
 import { cn } from '@/lib/utils/cn'
-import { formatDate, formatTime, formatWeekday } from '@/lib/utils/date'
+import { formatTime, formatWeekday } from '@/lib/utils/date'
 import { excerpt } from '@/lib/utils/text'
 
 interface DiaryPageProps {
@@ -249,9 +250,13 @@ export default async function DiaryPage({ params, searchParams }: DiaryPageProps
               <Link href={NOTE_LIST_PATH} className="link-quiet">
                 {t(locale, 'diary.meta')}
               </Link>
-              <time className="meta-sep" dateTime={diary.publishedAt}>
-                {formatDate(diary.publishedAt, timeZone)}
-              </time>
+              <CreatedTime
+                className="meta-sep"
+                createdAt={diary.publishedAt}
+                modifiedAt={diary.modifiedAt}
+                timeZone={timeZone}
+                locale={locale}
+              />
               <span className="meta-sep">{formatWeekday(diary.publishedAt, timeZone)}</span>
               <span className="meta-sep">{formatTime(diary.publishedAt, timeZone)}</span>
             </p>
