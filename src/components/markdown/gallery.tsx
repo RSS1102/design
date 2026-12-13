@@ -22,7 +22,7 @@ import {
 } from 'react'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
-import type { GalleryImage, GalleryVariant } from '@/lib/content/gallery'
+import type { GalleryImage, GalleryLayout, GalleryVariant } from '@/lib/content/gallery'
 import { openPreview } from './image-preview'
 
 const DEFAULT_AUTOPLAY_DELAY = 5000
@@ -51,6 +51,7 @@ export function nearestImageIndex(track: HTMLElement): number {
 interface GalleryProps {
   images: readonly GalleryImage[]
   variant?: GalleryVariant
+  layout?: GalleryLayout
   /** 可选能力，默认关闭；一旦用户滚动 / 点击 / 按键就永久停止 */
   autoplay?: boolean
   autoplayDelay?: number
@@ -59,6 +60,7 @@ interface GalleryProps {
 export function Gallery({
   images,
   variant = 'gallery',
+  layout = 'track',
   autoplay = false,
   autoplayDelay = DEFAULT_AUTOPLAY_DELAY,
 }: GalleryProps): ReactElement {
@@ -72,6 +74,7 @@ export function Gallery({
 
   const total = images.length
   const isCarousel = variant === 'carousel'
+  const isGrid = layout === 'grid'
 
   const activate = useCallback((next: number) => {
     indexRef.current = next
@@ -196,8 +199,9 @@ export function Gallery({
   return (
     <div
       className="md-gallery__root"
+      data-layout={layout}
       role="group"
-      aria-roledescription={isCarousel ? 'carousel' : 'gallery'}
+      aria-roledescription={isGrid ? 'gallery' : isCarousel ? 'carousel' : 'gallery'}
       aria-label={tf(locale, isCarousel ? 'gallery.carousel' : 'gallery.album', {})}
       tabIndex={0}
       onKeyDown={handleKeyDown}
@@ -264,7 +268,7 @@ export function Gallery({
           ))}
         </ul>
 
-        {total > 1 ? (
+        {total > 1 && !isGrid ? (
           <>
             {/* 首尾张隐藏对应方向的箭头（Shiro 同款）：没有上一张时不画左箭头，
                 避免「点了没反应」的 dead control；step 是循环的，但视觉边界
@@ -299,11 +303,13 @@ export function Gallery({
         ) : null}
       </div>
 
-      <p className="md-gallery__counter">
-        {total === 0 ? 0 : index + 1} / {total}
-      </p>
+      {!isGrid ? (
+        <p className="md-gallery__counter">
+          {total === 0 ? 0 : index + 1} / {total}
+        </p>
+      ) : null}
 
-      {total > 1 ? (
+      {total > 1 && !isGrid ? (
         <div className="md-gallery__dots">
           {images.map((image, position) => (
             <button

@@ -30,6 +30,11 @@ import { escapeAttribute } from './escape'
 import { safeUrl } from './sanitize'
 
 export type GalleryVariant = 'gallery' | 'carousel'
+/**
+ * 展示布局。默认 `track`（现有的一屏一张横向轨道，向后兼容）；
+ * `grid` 由 `::: gallery layout=grid` 显式开启，多张平铺。
+ */
+export type GalleryLayout = 'track' | 'grid'
 
 /** 相册里的一张图；字段与 Markdown 图片语义一一对应 */
 export interface GalleryImage {
@@ -50,11 +55,11 @@ export interface GalleryImage {
 }
 
 /** 容器起点的粗匹配：给 marked 的 `start()` 用，只负责“这里可能有容器” */
-const CONTAINER_START = /^ {0,3}:::[ \t]*(?:gallery|carousel)[ \t]*$/m
+const CONTAINER_START = /^ {0,3}:::[ \t]*(?:gallery|carousel)(?:[ \t]+layout=[ \t]*grid)?[ \t]*$/m
 
-/** 完整容器：允许空内容（`::: gallery\n:::`），也允许尾声没有换行 */
+/** 完整容器：允许空内容（`::: gallery\n:::`），也允许尾声没有换行；layout 只认 grid */
 const CONTAINER =
-  /^ {0,3}:::[ \t]*(gallery|carousel)[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?[ \t]*:::[ \t]*(?:\r?\n+|$)/
+  /^ {0,3}:::[ \t]*(gallery|carousel)(?:[ \t]+layout=[ \t]*(grid))?[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?[ \t]*:::[ \t]*(?:\r?\n+|$)/
 
 /**
  * 一行 Markdown 图片：alt 允许一层方括号，URL 允许一层圆括号（wiki 链接常见）。
@@ -112,16 +117,30 @@ export function renderGalleryHtml(
   variant: GalleryVariant,
   images: GalleryImage[],
   imageSizes?: ReadonlyMap<string, { width: number; height: number }>,
+  imagePlaceholders?: ReadonlyMap<
+    string,
+    { accent?: string; blurHash?: string; thumbHash?: string }
+  >,
+  layout: GalleryLayout = 'track',
 ): string {
   const items = images
     .map((image) => {
       const title = image.title ? ` title="${escapeAttribute(image.title)}"` : ''
       const size = imageSizes?.get(image.src)
       const dimensions = size ? ` width="${size.width}" height="${size.height}"` : ''
+      // 占位：与正文图同一套（主色兜底 + hash 交客户端解码）
+      const ph = imagePlaceholders?.get(image.src)
+      const placeholderAttrs = ph
+        ? [
+            ph.accent ? ` data-accent="${escapeAttribute(ph.accent)}" style="background-color:${escapeAttribute(ph.accent)}"` : '',
+            ph.blurHash ? ` data-blurhash="${escapeAttribute(ph.blurHash)}"` : '',
+            ph.thumbHash ? ` data-thumbhash="${escapeAttribute(ph.thumbHash)}"` : '',
+          ].join('')
+        : ''
       return [
         '<li class="md-gallery__item">',
         `<a class="md-gallery__link" href="${escapeAttribute(image.src)}" target="_blank" rel="noopener noreferrer">`,
-        `<img src="${escapeAttribute(image.src)}" alt="${escapeAttribute(image.alt)}"${dimensions} loading="lazy" decoding="async"${title} />`,
+        `<img src="${escapeAttribute(image.src)}" alt="${escapeAttribute(image.alt)}"${dimensions}${placeholderAttrs} loading="lazy" decoding="async"${title} />`,
         '</a>',
         '</li>',
       ].join('')
@@ -129,7 +148,7 @@ export function renderGalleryHtml(
     .join('')
 
   return [
-    `<div class="md-gallery md-gallery--${variant}" data-gallery-id="${escapeAttribute(id)}">`,
+    `<div class="md-gallery md-gallery--${variant}" data-gallery-id="${escapeAttribute(id)}" data-layout="${layout}">`,
     `<ul class="md-gallery__track">${items}</ul>`,
     '</div>',
   ].join('')
@@ -138,6 +157,7 @@ export function renderGalleryHtml(
 interface GalleryToken extends Tokens.Generic {
   type: 'galleryContainer'
   variant: GalleryVariant
+  layout: GalleryLayout
   id: string
   images: GalleryImage[]
   tokens: Token[]
@@ -155,6 +175,10 @@ interface GalleryToken extends Tokens.Generic {
 export function createGalleryExtension(
   register: (id: string) => void,
   imageSizes?: ReadonlyMap<string, { width: number; height: number }>,
+  imagePlaceholders?: ReadonlyMap<
+    string,
+    { accent?: string; blurHash?: string; thumbHash?: string }
+  >,
 ): MarkedExtension {
   let counter = 0
 
@@ -174,13 +198,18 @@ export function createGalleryExtension(
           if (!match) return undefined
 
           const variant: GalleryVariant = match[1] === 'carousel' ? 'carousel' : 'gallery'
-          const content = match[2] ?? ''
+          // layout 只认显式的 `layout=grid`；carousel 即使写了也强制 track
+          // （轮播的语义就是逐张看，网格会消解这个语义）
+          const layout: GalleryLayout =
+            variant === 'gallery' && match[2] === 'grid' ? 'grid' : 'track'
+          const content = match[3] ?? ''
           const images = selectGalleryImages(content)
 
           const token: GalleryToken = {
             type: 'galleryContainer',
             raw: match[0],
             variant,
+            layout,
             id: `g${++counter}`,
             images,
             tokens: [],
@@ -200,7 +229,7 @@ export function createGalleryExtension(
           }
 
           register(gallery.id)
-          return renderGalleryHtml(gallery.id, gallery.variant, gallery.images, imageSizes)
+          return renderGalleryHtml(gallery.id, gallery.variant, gallery.images, imageSizes, imagePlaceholders, gallery.layout)
         },
       },
     ],
