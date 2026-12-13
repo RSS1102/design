@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
-import { Dialog, DialogHeader } from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { iconClass } from '@/components/ui/icons'
 import type { SiteIdentity } from '@/lib/api'
 import { useLocale } from '@/lib/i18n/client'
@@ -321,18 +322,19 @@ function ApplicationDialog({
   const sending = formState === 'submitting'
   const sent = formState === 'sent'
 
-  return (
-    <Dialog
-      labelledBy={titleId}
-      onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      size="md"
-    >
+  /*
+   * 宽屏是居中模态，手机是全局底部托盘（与订阅、赞赏、导航抽屉同一套外壳）。
+   * 版式不动——头部与内容区都是 Dialog 原语的结构件，两套壳都能装；
+   * 手机上收起交给把手，头部不挂关闭按钮。
+   */
+  const content = (showClose: boolean) => (
+    <>
       <DialogHeader
         titleId={titleId}
         title={t(locale, 'friends.applyModalTitle')}
         closeLabel={t(locale, 'friends.applyClose')}
         onClose={onClose}
+        showClose={showClose}
       />
 
       <div className="folio-dialog__body">
@@ -439,6 +441,19 @@ function ApplicationDialog({
           </div>
         </form>
       </div>
-    </Dialog>
+    </>
+  )
+
+  return (
+    <ResponsiveDialog
+      open
+      labelledBy={titleId}
+      onClose={onClose}
+      returnFocusRef={returnFocusRef}
+      size="md"
+      sheetHandleLabel={t(locale, 'friends.applyClose')}
+    >
+      {({ showClose }) => content(showClose)}
+    </ResponsiveDialog>
   )
 }

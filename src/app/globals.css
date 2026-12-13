@@ -1196,36 +1196,8 @@
   }
 }
 
-/*
- * 抽屉把手：一条长圆角细条，是这一层唯一的手势区。
- * `touch-action: none` 只写在它身上——列表照常滚动，拖它不滚页面。
- * 松手逻辑在 `site-nav-menu.tsx` 里（拖过 96px 收起，未过弹回）。
- */
-.nav-panel__handle {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 1.75rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  cursor: grab;
-  touch-action: none;
-}
-
-.nav-panel__handle:active {
-  cursor: grabbing;
-}
-
-.nav-panel__handle-grip {
-  width: 3rem;
-  height: 0.25rem;
-  border-radius: var(--radius-full);
-  background-color: var(--accent-soft);
-}
+/* 抽屉把手已升成托盘的共用件：形状在 bottom-sheet.css（`.sheet-handle`），
+   手势在 ui/sheet-handle.tsx —— 导航抽屉与订阅托盘用同一套。 */
 
 /* 滚动只发生在这里：Settings 是面板的固定尾部，不会被内容挤走 */
 .nav-panel__scroll {
@@ -1506,6 +1478,7 @@ details[open] > .nav-group__summary .nav-group__chevron {
   margin-inline: 0.5em;
   color: var(--text-tertiary);
 }
+
 
 /* 导航标签的字号/字重已在 `.nav-link` / `.nav-row` 里各自定义：
    快捷栏用 500 字重的 small，菜单条目用常规字重 —— 层级差在字重与行高，

@@ -5,9 +5,6 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import {
   useCallback,
-  useEffect,
-  useRef,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
   type SyntheticEvent,
@@ -15,6 +12,7 @@ import {
 import { hasLanding, HOME_NAV, isNavItemActive, type NavEntry } from '@/core/navigation'
 import type { MessageKey } from '@/lib/i18n/dictionary'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
+import { SheetHandle } from '@/components/ui/sheet-handle'
 
 interface SiteNavMenuProps {
   /** 由触发器通过 aria-controls 指向；也是测试定位面板的锚点 */
@@ -117,102 +115,6 @@ export function SiteNavMenu({
     }
   }, [])
 
-  /**
-   * 把手：往下拖或直接点一下，收起抽屉。
-   *
-   * 面板的入场是 CSS 关键帧（`fill: both`），关键帧的填充值会盖住内联
-   * transform，所以拖动期间用内联 `!important` 抢在最上层；松手前撤回它，
-   * 再用脚本动画把剩下的位移放完——撤回与动画在同一次任务里发生，
-   * 中间不会闪出面板归位的空帧。
-   *
-   * 阈值 96px：太短会在想滚列表时误关，太长又像拔不出来。
-   */
-  const dragRef = useRef<{ startY: number; dy: number } | null>(null)
-  const draggedRef = useRef(false)
-  const dismissedRef = useRef(false)
-  const exitAnimRef = useRef<Animation | null>(null)
-
-  // 全局复用托盘重新打开时，清理上一次拖拽关闭留下的状态与动画
-  useEffect(() => {
-    if (closing) return
-    dismissedRef.current = false
-    exitAnimRef.current?.cancel()
-    exitAnimRef.current = null
-    const panel = panelRef.current
-    if (panel) {
-      delete panel.dataset.dragDismissed
-      panel.style.removeProperty('transform')
-    }
-  }, [closing, panelRef])
-
-  const dismiss = useCallback(() => {
-    if (dismissedRef.current) return
-    dismissedRef.current = true
-    onDismiss()
-  }, [onDismiss])
-
-  const onHandleDown = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
-      const panel = panelRef.current
-      if (!panel) return
-      exitAnimRef.current?.cancel()
-      exitAnimRef.current = null
-      delete panel.dataset.dragDismissed
-      draggedRef.current = false
-      dragRef.current = { startY: event.clientY, dy: 0 }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      panel.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important')
-    },
-    [panelRef],
-  )
-
-  const onHandleMove = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
-      const panel = panelRef.current
-      const drag = dragRef.current
-      if (!panel || !drag) return
-      const dy = Math.max(0, event.clientY - drag.startY)
-      if (dy > 8) draggedRef.current = true
-      drag.dy = dy
-      panel.style.setProperty('transform', `translate3d(0, ${dy}px, 0)`, 'important')
-    },
-    [panelRef],
-  )
-
-  const onHandleUp = useCallback(() => {
-    const panel = panelRef.current
-    const drag = dragRef.current
-    dragRef.current = null
-    if (!panel || !drag) return
-    const { dy } = drag
-    panel.style.removeProperty('transform')
-    if (dy <= 0) return
-
-    if (dy > 96) {
-      panel.dataset.dragDismissed = 'true'
-      const exit = panel.animate(
-        [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'translate3d(0, 100%, 0)' }],
-        { duration: 180, easing: 'ease-out', fill: 'forwards' },
-      )
-      exitAnimRef.current = exit
-      void exit.finished.then(dismiss, dismiss)
-      return
-    }
-
-    panel.animate(
-      [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-      { duration: 220, easing: 'ease-out' },
-    )
-  }, [dismiss, panelRef])
-
-  const onHandleClick = useCallback(() => {
-    // 拖过再松手会补发一次 click：那不是「点把手」，别借它关菜单
-    if (draggedRef.current) {
-      draggedRef.current = false
-      return
-    }
-    dismiss()
-  }, [dismiss])
 
   return (
     <BottomSheet
@@ -224,23 +126,13 @@ export function SiteNavMenu({
       // 关闭动画期间对辅助技术已经不可见，避免重复播报同一份链接
       aria-hidden={closing ? 'true' : undefined}
     >
-      {/*
-        抽屉把手：一条长圆角细条。真机能拖——往下拽到 96px 就收，
-        没到就弹回；直接点一下也收。触摸时把它当作唯一的手势区，
-        所以 `touch-action: none` 只写在它身上，列表照常滚动。
-      */}
-      <button
-        type="button"
-        aria-label={messages['action.close']}
-        className="nav-panel__handle"
-        onClick={onHandleClick}
-        onPointerDown={onHandleDown}
-        onPointerMove={onHandleMove}
-        onPointerUp={onHandleUp}
-        onPointerCancel={onHandleUp}
-      >
-        <span aria-hidden="true" className="nav-panel__handle-grip" />
-      </button>
+      {/* 把手：往下拖过阈值或点一下收起（手势与样式都在 `ui/sheet-handle`） */}
+      <SheetHandle
+        panelRef={panelRef}
+        onDismiss={onDismiss}
+        label={messages['action.close']}
+        closing={closing}
+      />
 
       <div className="nav-panel__scroll">
         {/*

@@ -12,6 +12,37 @@
  * 尺寸与内部排布仍归各自的 BEM 类（`.nav-panel__scroll`、`.donate-layer__panel`）。
  */
 
+/*
+ * 把手：托盘唯一的手势区。往下拖过阈值收起，直接点一下也收起。
+ * `touch-action: none` 只写在它身上——托盘里的列表照常滚动。
+ * 手势与阈值在 `ui/sheet-handle.tsx`，这里只管形状。
+ */
+.sheet-handle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-handle:active {
+  cursor: grabbing;
+}
+
+.sheet-handle__grip {
+  width: 3rem;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-soft);
+}
+
 .bottom-sheet {
   position: fixed;
   right: 0;
@@ -48,6 +79,25 @@
 }
 
 .bottom-sheet--donate {
+  z-index: var(--z-modal);
+}
+
+/*
+ * 二级窗口走托盘（`ui/responsive-dialog.tsx`）：导航与赞赏是「按内容自适应、
+ * 长到 50dvh 才封顶滚动」，而 Dialog 的内容本来就该有更高的上限——
+ * 沿用桌面面板的 90dvh，长表单才不至于被压成一条。
+ */
+.bottom-sheet--dialog {
+  max-height: 90dvh;
+}
+
+/*
+ * 「点托盘外部关闭」的命中层。透明：托盘的视觉只有它自己，
+ * 不额外压暗页面（与赞赏托盘、导航抽屉一致）。
+ */
+.sheet-hit {
+  position: fixed;
+  inset: 0;
   z-index: var(--z-modal);
 }
 

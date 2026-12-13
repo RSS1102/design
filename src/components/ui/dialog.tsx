@@ -32,7 +32,13 @@ import { createPortal } from 'react-dom'
  * 不做的：动画编排（交给 CSS 类）、`aria-hidden` 背景。
  */
 
-const FOCUSABLE = [
+/**
+ * 焦点圈内可 Tab 到的元素。
+ *
+ * 导出是为了让「不是 Dialog、但同样是 role=dialog」的浮层复用同一份清单
+ * （手机端订阅托盘就是这种：外壳是 BottomSheet，模态契约与 Dialog 一致）。
+ */
+export const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
   'textarea:not([disabled])',
@@ -126,7 +132,7 @@ export function Dialog({
     const panel = panelRef.current
     if (!panel) return
 
-    const nodes = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
+    const nodes = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
     if (nodes.length === 0) {
       event.preventDefault()
       panel.focus()
@@ -203,6 +209,7 @@ export function DialogHeader({
   introId,
   closeLabel,
   onClose,
+  showClose = true,
 }: {
   titleId: string
   title: ReactNode
@@ -210,6 +217,8 @@ export function DialogHeader({
   introId?: string
   closeLabel: string
   onClose: () => void
+  /** 手机托盘形态不给关闭按钮：收起由把手负责，头部只留标题 */
+  showClose?: boolean
 }) {
   return (
     <header className="folio-dialog__head">
@@ -223,7 +232,7 @@ export function DialogHeader({
           </p>
         ) : null}
       </div>
-      <DialogClose label={closeLabel} onClose={onClose} />
+      {showClose ? <DialogClose label={closeLabel} onClose={onClose} /> : null}
     </header>
   )
 }

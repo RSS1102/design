@@ -5,7 +5,8 @@ import Link from 'next/link'
 import type { SubscribeType } from '@/lib/api/contracts/v2/interaction'
 import type { SubscribeChannel } from '@/features/interactions'
 import { SocialIcon } from '@/components/ui/social-icon'
-import { Dialog, DialogHeader } from '@/components/ui/dialog'
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { useLocale } from '@/lib/i18n/client'
 import type { Locale } from '@/lib/i18n/config'
 import { t, type MessageKey } from '@/lib/i18n/dictionary'
@@ -44,6 +45,10 @@ export interface SubscribeModalProps {
  * 形态对齐 Shiro：居中弹窗、无暗色遮罩、不锁滚动，表单排布照搬
  * Shiro SubscribeModal（统一 gap、text-sm、复选框 gap-10、按钮右下）。
  * 相对 Shiro 多一个浏览器通知渠道（从 home-more 迁入），独占一行。
+ *
+ * **两种外壳**：桌面是 Dialog（floating 浮层）；手机是 BottomSheet 贴底托盘。
+ * 两者共用同一份内容（DialogHeader + `.folio-dialog__body`），所以排版一致，
+ * 差别只在「壳」的身份——手机走托盘才拿得到全站统一的手感与层级。
  */
 export function SubscribeModal({
   types,
@@ -98,28 +103,30 @@ export function SubscribeModal({
     [types, locale, status],
   )
 
-  if (!open) return null
-
-  return (
-    <Dialog
-      labelledBy={titleId}
-      onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      size="sm"
-      variant="floating"
-      className="subscribe-modal"
-    >
+  /**
+   * 两种外壳共用同一份内容：头部与内容区都是 Dialog 原语的结构件，
+   * 所以换成托盘后排版一个像素都不动，动的只有「谁当壳」。
+   *
+   * 唯一的差异是关闭按钮：手机托盘由把手收起（`SheetHandle`），
+   * 头部不再挂一个悬在右上角的「×」。
+   */
+  const content = (showClose: boolean) => (
+    <>
       <DialogHeader
         titleId={titleId}
         title={t(locale, 'subscribe.heading')}
         closeLabel={t(locale, 'subscribe.close')}
         onClose={onClose}
+        showClose={showClose}
       />
 
       {/* 内容区：唯一的滚动区。排布照 Shiro 的 SubscribeModal——
           统一 gap 的单列表单流，按钮落在末尾右下角 */}
       <div className="folio-dialog__body subscribe-modal__body">
-        <form onSubmit={types.length > 0 ? handleSubmit : undefined} className="subscribe-modal__form">
+        <form
+          onSubmit={types.length > 0 ? handleSubmit : undefined}
+          className="subscribe-modal__form"
+        >
           {/* ── 欢迎语 ── */}
           <p className="subscribe-modal__welcome">{t(locale, 'subscribe.welcome')}</p>
 
@@ -210,7 +217,23 @@ export function SubscribeModal({
           ) : null}
         </form>
       </div>
-    </Dialog>
+    </>
+  )
+
+  return (
+    <ResponsiveDialog
+      open={open}
+      labelledBy={titleId}
+      onClose={onClose}
+      returnFocusRef={returnFocusRef}
+      size="sm"
+      variant="floating"
+      className="subscribe-modal"
+      sheetClassName="subscribe-modal"
+      sheetHandleLabel={t(locale, 'subscribe.close')}
+    >
+      {({ showClose }) => content(showClose)}
+    </ResponsiveDialog>
   )
 }
 
