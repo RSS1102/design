@@ -24,7 +24,7 @@
     "@mx-space/api-client": "6.0.0",
     "clsx": "^2.1.1",
     "katex": "^0.19.1",
-    "marked": "^18.4.0",
+    "marked": "^18.4.1",
     "mermaid": "^12.4.1",
     "next": "^16.4.6",
     "react": "^19.3.1",
