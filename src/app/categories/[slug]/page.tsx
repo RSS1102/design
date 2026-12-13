@@ -63,7 +63,6 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       <PageHeader
         kicker={t(locale, 'categories.kicker')}
         title={category.name}
-        en="Category"
         description={
           pagination.total > 0
             ? tf(locale, 'category.summary', { total: pagination.total })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { CoverImage } from '@/components/ui/cover-image'
 import type { CommentItem } from '@/lib/api'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
@@ -59,14 +60,14 @@ export function CommentCard({
       <article className="comment__row">
         <span className="comment__avatar" aria-hidden="true">
           {comment.author.avatar ? (
-            <img
+            <CoverImage
               src={comment.author.avatar}
               alt=""
               width={32}
               height={32}
-              loading="lazy"
-              decoding="async"
               referrerPolicy="no-referrer"
+              className="size-full"
+              fallback={initial}
             />
           ) : (
             initial

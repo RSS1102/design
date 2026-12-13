@@ -12,7 +12,7 @@ import { getThemeConfig } from '@/core/config/theme'
 import { isFeatureEnabled } from '@/core/registry/features'
 import { ArticleRow } from '@/features/articles'
 import { DiaryCard } from '@/features/diaries'
-import { readSubscribeOptions } from '@/features/interactions'
+import { isInteractionEnabled, readSubscribeOptions } from '@/features/interactions'
 import {
   ConfigurationError,
   getSiteLikeCount,
@@ -30,17 +30,16 @@ import { toSocialItems } from '@/lib/social'
 import { cn } from '@/lib/utils/cn'
 
 /**
- * 首页区块分隔：发丝线 + stack 内边距沿用共享的编辑索引栅格版式，
- * 但顶部留白单独降档——窄屏（<48rem）从 section（80px）收进 48px。
+ * 首页区块分隔：只用上边距做留白分组，不发丝线。
+ * 顶部留白单独降档——窄屏（<48rem）从 section（80px）收进 48px（sm）。
  * 不直接改 `INDEX_RULE`：那是文章 / 日记列表共用的常量，年份分隔不该跟着首页降。
  */
-const SECTION_RULE =
-  'rounded-rule-top max-lg:mt-[var(--spacing-section-sm)] lg:mt-[var(--spacing-section)] border-t border-[var(--edge)] pt-[var(--spacing-stack)]'
+const SECTION_RULE = 'max-lg:mt-[var(--spacing-section-sm)] lg:mt-[var(--spacing-section)]'
 const SECTION_FIRST = 'pt-[var(--spacing-stack)]'
 /** 左轨里的区块标题：竖排、贴顶（justify-between 在拉伸高度下会把 action 推到底） */
 const RAIL_HEADING = 'lg:flex-col lg:items-start lg:justify-start lg:gap-2'
-/** 右侧标签轨（日记区）：竖排贴顶、右对齐，与内容列的右缘相望；叠字水印随之贴右缘 */
-const RAIL_HEADING_END = 'lg:flex-col lg:items-end lg:justify-start lg:gap-2 lg:text-right backdrop-title--end'
+/** 右侧标签轨（日记区）：竖排贴顶、右对齐，与内容列的右缘相望 */
+const RAIL_HEADING_END = 'lg:flex-col lg:items-end lg:justify-start lg:gap-2 lg:text-right'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { identity } = await loadSiteContext()
@@ -129,21 +128,15 @@ export default async function HomePage() {
   const socials = theme.social.enabled ? toSocialItems(theme.social) : []
   const name = owner?.name ?? siteTitle(identity)
 
-  // 「更多」区块里只要出现 `like` 入口，才去读站点总赞数：
-  // 入口被配置删掉时这次请求就是白花的，而首页每条请求都在首屏关键路径上。
-  const showMore = theme.homepage.more.enabled && theme.homepage.more.items.length > 0
-  const needsLikeCount =
-    showMore &&
-    isFeatureEnabled('interactions') &&
-    theme.homepage.more.items.some((item) => item.type === 'like')
-  const siteLikeCount = needsLikeCount ? await getSiteLikeCount() : null
+  // 「更多」区块里的点赞 / 订阅是内置入口，只有交互模块开启时才取数：
+  // 模块关闭时不发这两条探测请求（自定义链接仍然展示）。
+  const interactionsOn = isInteractionEnabled()
+  const siteLikeCount = interactionsOn ? await getSiteLikeCount() : null
+  const subscribeOptions = interactionsOn ? await readSubscribeOptions(theme.social) : null
 
-  // 订阅弹窗需要完整的订阅选项（邮件类型 + 频道），与 More 区块的 subscribe 入口共享
-  const needsSubscribe =
-    showMore &&
-    isFeatureEnabled('interactions') &&
-    theme.homepage.more.items.some((item) => item.type === 'subscribe')
-  const subscribeOptions = needsSubscribe ? await readSubscribeOptions(theme.social) : null
+  // 有内置入口（交互开启）或有自定义链接时这一行才存在
+  const moreLinks = theme.homepage.more.items
+  const showMore = interactionsOn || moreLinks.length > 0
 
   return (
     <Container>
@@ -190,7 +183,6 @@ export default async function HomePage() {
             rail={
               <SectionHeading
                 title={t(locale, 'home.latestBlogs')}
-                en="Writing"
                 className={RAIL_HEADING}
                 action={
                   <Link href="/posts" className="link-quiet meta inline-flex items-center gap-1">
@@ -240,10 +232,12 @@ export default async function HomePage() {
             rail={
               <SectionHeading
                 title={t(locale, 'home.latestNotes')}
-                en="Notes"
                 className={RAIL_HEADING_END}
                 action={
-                  <Link href={NOTE_LIST_PATH} className="link-quiet meta inline-flex items-center gap-1">
+                  <Link
+                    href={NOTE_LIST_PATH}
+                    className="link-quiet meta inline-flex items-center gap-1"
+                  >
                     {t(locale, 'home.allDiaries')}
                     <i className={iconClass('next', 'size-[0.95em]')} aria-hidden="true" />
                   </Link>
@@ -283,12 +277,11 @@ export default async function HomePage() {
         >
           <IndexSection
             as="div"
-            rail={
-              <SectionHeading title={t(locale, 'home.more')} en="More" className={RAIL_HEADING} />
-            }
+            rail={<SectionHeading title={t(locale, 'home.more')} className={RAIL_HEADING} />}
           >
             <HomeMore
-              items={theme.homepage.more.items}
+              items={moreLinks}
+              interactionsEnabled={interactionsOn}
               siteLikeCount={siteLikeCount}
               subscribeOptions={subscribeOptions}
             />

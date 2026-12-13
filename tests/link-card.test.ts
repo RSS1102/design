@@ -80,8 +80,9 @@ describe('链接卡片：触发判定', () => {
     const without = await renderMarkdown(REPO_URL)
 
     expect(withEmpty.html).not.toContain('md-link-card')
-    expect(withEmpty.html).toContain(
-      `<a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">`,
+    // 退化成普通文字链接：带 md-link 语义类（装饰白名单，0.8 定案）
+    expect(withEmpty.html).toMatch(
+      new RegExp(`<a\\b[^>]*class="md-link link-grow"[^>]*href="${REPO_URL}"[^>]*target="_blank"`),
     )
     expect(withEmpty.html).toBe(without.html)
   })

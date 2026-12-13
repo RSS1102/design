@@ -78,6 +78,16 @@ export const ICON = {
   link: 'i-mingcute-link-2-line',
   /** 目录 */
   toc: 'i-mingcute-list-check-line',
+  /** 发送（评论区提交等表单动作） */
+  send: 'i-mingcute-send-plane-line',
+  /** 颜文字面板入口（贴纸表情） */
+  sticker: 'i-mingcute-sticker-line',
+  /** 评论区空状态：还没有评论 */
+  commentEmpty: 'i-mingcute-messages-square-line',
+  /** 评论区错误状态：加载 / 刷新 / 排序失败 */
+  commentError: 'i-mingcute-message-circle-x-line',
+  /** 评论区禁评：站点关闭评论或不接受匿名 */
+  commentLocked: 'i-mingcute-message-square-lock-line',
 } as const
 
 export type IconSemantic = keyof typeof ICON

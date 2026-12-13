@@ -59,6 +59,27 @@ export function HeroSection({ name, avatar, introduce, socials, stats, hero }: H
 /* ── Classic Layout ──────────────────────────────────────────── */
 
 /**
+ * 头像加载失败时的首字占位。
+ *
+ * 只是把身份补回去，不试图模仿头像：同尺寸的圆、纸色底、衬线首字。
+ * 外层容器由 CoverImage 沿用调用点的 `className`，所以圆的直径与描边
+ * 和加载成功时完全一致，不会因为失败缩水一块。
+ */
+function HeroAvatarInitial({ name, large }: { name: string; large?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'font-serif leading-none text-[var(--text-secondary)]',
+        large ? 'text-[3.5rem]' : 'text-[1.75rem]',
+      )}
+    >
+      {name.trim().charAt(0) || '·'}
+    </span>
+  )
+}
+
+/**
  * 经典横排布局：与首页编辑栅格共用左轨（`--rail-home`）。
  *
  * ≥lg：头像落左轨，名字/导语/社交/统计落内容列，与下方区块标题轨对齐；
@@ -66,7 +87,9 @@ export function HeroSection({ name, avatar, introduce, socials, stats, hero }: H
  */
 function ClassicHero({ name, avatar, introduce, socials, stats }: Omit<HeroSectionProps, 'hero'>) {
   return (
-    <section className="motion-fade-in pt-[var(--spacing-section)]">
+    // 标准首页（无 Hero 配置）的顶部留白与区块间距同一套节奏：
+    // ≥lg 80px（--spacing-section），<lg 收进 48px（--spacing-section-sm）。
+    <section className="motion-fade-in pt-[var(--spacing-section-sm)] lg:pt-[var(--spacing-section)]">
       <div className="flex items-start gap-5 sm:gap-7 lg:grid lg:grid-cols-[var(--rail-home)_minmax(0,1fr)] lg:gap-x-[var(--gap-rail)]">
         {avatar ? (
           <CoverImage
@@ -77,6 +100,8 @@ function ClassicHero({ name, avatar, introduce, socials, stats }: Omit<HeroSecti
             priority
             // 圆形头像，尺寸克制：它是身份的一部分，不是首屏主视觉
             className="size-16 shrink-0 rounded-full border border-[var(--edge)] sm:size-[5.5rem]"
+            // 头像挂掉时长成「空圈」比破图更像占位失败：用名字首字把身份补回去
+            fallback={<HeroAvatarInitial name={name} />}
           />
         ) : null}
 
@@ -253,7 +278,10 @@ function TemplatedHero({
   const avatarDelay = `${titleDurationMs + 100}ms`
 
   return (
-    <section className="pt-[calc(var(--spacing-section)*1.5)] lg:pl-[calc(var(--rail-home)+var(--gap-rail))]">
+    // 模板化 Hero 的顶部留白与标准首页同一套节奏：
+    // ≥lg 80px（--spacing-section），<lg 48px（--spacing-section-sm）。
+    // 此前是 1.5×section（120px），收紧后与经典布局、区块间距对齐。
+    <section className="pt-[var(--spacing-section-sm)] lg:pt-[var(--spacing-section)] lg:pl-[calc(var(--rail-home)+var(--gap-rail))]">
       {/* 头像在文档流里排第一：移动端它视觉在最上，不能让它最后才渲染
           （此前用 flex-col-reverse 反转视觉顺序，头像在 DOM 尾部导致加载跳动）。
           桌面端用 order 把头像放回右侧。 */}
@@ -275,6 +303,7 @@ function TemplatedHero({
                 // 移动端 160px，桌面 200px
                 'size-40 lg:size-[12.5rem]',
               )}
+              fallback={<HeroAvatarInitial name={name} large />}
             />
           </div>
         ) : null}

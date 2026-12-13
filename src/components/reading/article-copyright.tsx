@@ -43,7 +43,7 @@ export function ArticleCopyright({ locale, showLicense = false }: ArticleCopyrig
               href={LICENSE_URL}
               target="_blank"
               rel="noreferrer noopener"
-              className="article-info__link"
+              className="article-info__link link-grow"
               aria-describedby="article-copyright-tooltip"
               title={t(locale, 'article.info.licenseFull')}
             >

@@ -20,10 +20,10 @@ import { HomeMore } from '@/components/home/home-more'
 /**
  * 首页「更多」
  *
- * 重点不是"三个按钮都渲染出来了"，而是：
- * - `subscribe` 点击后打开公有订阅弹窗（SubscribeModal）；
- * - 浏览器通知的权限只在弹窗内用户点那一行时才申请；
- * - `link` 的站内 / 站外分别用 `<a>` 的两种形态。
+ * 两条线各自钉住：
+ * - 点赞 / 订阅是**内置固定入口**，不吃 `items`：不传配置也在、传了配置也在原位；
+ * - `items` 只决定后面多出哪几个自定义链接（站内 `<a>` / 站外新标签两种形态）；
+ * - 交互模块关闭时两个内置入口消失，自定义链接照旧。
  */
 
 afterEach(cleanup)
@@ -35,30 +35,14 @@ beforeEach(() => {
   system.notify.mockReset().mockReturnValue(true)
 })
 
-const LIKE: ThemeHomepageMoreItem = {
-  title: '点赞',
-  type: 'like',
-  url: null,
-  icon: null,
-  color: null,
-}
-const SUBSCRIBE: ThemeHomepageMoreItem = {
-  title: '订阅',
-  type: 'subscribe',
-  url: null,
-  icon: null,
-  color: null,
-}
 const INTERNAL: ThemeHomepageMoreItem = {
   title: '归档',
-  type: 'link',
   url: '/archives',
   icon: null,
   color: null,
 }
 const EXTERNAL: ThemeHomepageMoreItem = {
   title: 'GitHub',
-  type: 'link',
   url: 'https://github.com/miaoermua',
   icon: null,
   color: null,
@@ -70,17 +54,83 @@ const SUBSCRIBE_OPTIONS: SubscribeOptions = {
   channels: [],
 }
 
-describe('首页更多：入口渲染', () => {
-  it('三种入口都在，链接的站内 / 站外形态不同', () => {
+describe('首页更多：内置入口', () => {
+  it('不配自定义链接也渲染「点赞 + 订阅」，且排在最前', () => {
     render(
       <HomeMore
-        items={[LIKE, SUBSCRIBE, INTERNAL, EXTERNAL]}
-        siteLikeCount={627}
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
         subscribeOptions={SUBSCRIBE_OPTIONS}
       />,
     )
 
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0].textContent).toContain('点赞')
+    expect(buttons[1].textContent).toContain('订阅')
+  })
+
+  it('配了自定义链接时内置入口不被顶掉，排在链接前面', () => {
+    render(
+      <HomeMore
+        items={[INTERNAL, EXTERNAL]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /点赞/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '订阅' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '归档' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'GitHub' })).toBeTruthy()
+  })
+
+  it('交互模块关闭：内置入口不渲染，自定义链接照旧', () => {
+    render(
+      <HomeMore
+        items={[INTERNAL]}
+        interactionsEnabled={false}
+        siteLikeCount={null}
+        subscribeOptions={null}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /点赞/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: '订阅' })).toBeNull()
+    expect(screen.getByRole('link', { name: '归档' })).toBeTruthy()
+  })
+
+  it('没有点赞数时不渲染计数占位', () => {
+    render(<HomeMore items={[]} interactionsEnabled siteLikeCount={null} subscribeOptions={null} />)
+    const button = screen.getByRole('button', { name: /点赞/ })
+    expect(button.querySelector('.home-more__count')).toBeNull()
+  })
+
+  it('有点赞数时在按钮里显示计数', () => {
+    render(
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={627}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
+    )
     expect(screen.getByRole('button', { name: /点赞/ }).textContent).toContain('627')
+  })
+})
+
+describe('首页更多：自定义链接', () => {
+  it('站内路径不开新标签，外部地址新开标签', () => {
+    render(
+      <HomeMore
+        items={[INTERNAL, EXTERNAL]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={null}
+      />,
+    )
 
     const internal = screen.getByRole('link', { name: '归档' })
     expect(internal.getAttribute('href')).toBe('/archives')
@@ -90,18 +140,17 @@ describe('首页更多：入口渲染', () => {
     expect(external.getAttribute('href')).toBe('https://github.com/miaoermua')
     expect(external.getAttribute('target')).toBe('_blank')
   })
-
-  it('没有点赞数时不渲染计数占位', () => {
-    render(<HomeMore items={[LIKE]} siteLikeCount={null} subscribeOptions={null} />)
-    const button = screen.getByRole('button', { name: /点赞/ })
-    expect(button.querySelector('.home-more__count')).toBeNull()
-  })
 })
 
 describe('首页更多：订阅入口', () => {
   it('点击之前不渲染 dialog', () => {
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
 
     // 关闭态必须是「没有节点」，不是「有节点但藏起来」
@@ -110,7 +159,12 @@ describe('首页更多：订阅入口', () => {
 
   it('订阅按钮存在，点击后打开弹窗', () => {
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
 
     const button = screen.getByRole('button', { name: '订阅' })
@@ -118,15 +172,20 @@ describe('首页更多：订阅入口', () => {
 
     fireEvent.click(button)
 
-    // 弹窗打开后应该有模态 dialog
+    // 订阅弹窗是居中浮层（非模态），对齐 Shiro：无遮罩、不锁滚动
     const dialog = screen.getByRole('dialog')
     expect(dialog).toBeTruthy()
-    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(dialog.getAttribute('aria-modal')).toBeNull()
   })
 
   it('Escape 关闭首页入口打开的弹窗', () => {
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
     expect(screen.getByRole('dialog')).toBeTruthy()
@@ -139,7 +198,8 @@ describe('首页更多：订阅入口', () => {
   it('subscribeOptions 的邮件类型与频道被完整传进弹窗', () => {
     render(
       <HomeMore
-        items={[SUBSCRIBE]}
+        items={[]}
+        interactionsEnabled
         siteLikeCount={null}
         subscribeOptions={{
           enabled: true,
@@ -166,16 +226,26 @@ describe('首页更多：订阅入口', () => {
 
   it('弹窗内有 RSS 链接', () => {
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
-    expect(screen.getByRole('link', { name: 'RSS 订阅' }).getAttribute('href')).toBe('/feed')
+    expect(screen.getByRole('link', { name: '/feed' }).getAttribute('href')).toBe('/feed')
   })
 
   it('弹窗内有浏览器通知开关', () => {
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
@@ -187,7 +257,12 @@ describe('首页更多：订阅入口', () => {
   it('不支持时通知开关禁用并给出原因', () => {
     system.getState.mockReturnValue('unsupported')
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
@@ -200,7 +275,12 @@ describe('首页更多：订阅入口', () => {
     system.enable.mockResolvedValue('blocked')
 
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
     fireEvent.click(screen.getByRole('button', { name: /未开启/ }))
@@ -213,7 +293,12 @@ describe('首页更多：订阅入口', () => {
     system.getState.mockReturnValue('on')
 
     render(
-      <HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={SUBSCRIBE_OPTIONS} />,
+      <HomeMore
+        items={[]}
+        interactionsEnabled
+        siteLikeCount={null}
+        subscribeOptions={SUBSCRIBE_OPTIONS}
+      />,
     )
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
@@ -226,12 +311,12 @@ describe('首页更多：订阅入口', () => {
   })
 
   it('subscribeOptions 为 null 时弹窗内无邮件表单', () => {
-    render(<HomeMore items={[SUBSCRIBE]} siteLikeCount={null} subscribeOptions={null} />)
+    render(<HomeMore items={[]} interactionsEnabled siteLikeCount={null} subscribeOptions={null} />)
     fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toBeTruthy()
     // 无邮件类型时不应渲染邮件输入框
-    expect(screen.queryByPlaceholderText('name@example.com')).toBeNull()
+    expect(screen.queryByPlaceholderText('留下你的邮箱哦 *')).toBeNull()
   })
 })

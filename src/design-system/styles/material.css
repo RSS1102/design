@@ -21,6 +21,8 @@
  *
  * 关闭方式：不 @import 本文件即可，页面仍完整（底色与排版都在 base 层）。
  * 约束：backdrop-filter 只出现在 .glass-* 上，取值来自 --nav-blur 等导航语义参数。
+ * 例外（用户拍板 2026-12-12）：模态面板 .folio-dialog__panel 也带模糊，但它
+ * 属于「打开窗口」的组件行为而非站点材质，样式写在 reading.css，不占 .glass-*。
  *
  * media.css 另有两处组件专属的局部模糊（相册翻页按钮 6px、图片预览遮罩 8px）：它们
  * 服务于图片交互而非玻璃材质，背景透明度与用途都不同，因此不复用 --material-glass-*。
@@ -58,23 +60,28 @@
 }
 
 /*
- * 导航冰面（悬浮栏与菜单面板共用）
+ * 导航冰面（薄玻璃 L2：悬浮栏与右下工具胶囊共用）
  *
  * 底色是**纸面自身**（--nav-backdrop 由 --color-paper-raised 合成），保留磨砂
- * 但不给整条导航染冰蓝。玻璃感的来源只有模糊与饱和参数，暗色只换 Token 值。
- * 右下工具胶囊（.toolbar-dock）与顶栏共用这一层，按钮本身不再携带材质。
+ * 但不给整条导航染冰蓝。暗色只换 Token 值。
+ * 层次三件套（2026-12-12 分档体系）：顶缘内高光模拟玻璃切面受光、
+ * 轻投影交代悬浮高度、发丝边定边界。与厚玻璃（弹窗）的档差见 tokens.css。
  */
 .glass-nav {
   background-color: var(--nav-backdrop);
   -webkit-backdrop-filter: saturate(var(--nav-saturate)) blur(var(--nav-blur));
   backdrop-filter: saturate(var(--nav-saturate)) blur(var(--nav-blur));
   border: var(--border-hairline) solid var(--nav-edge);
-  box-shadow: var(--nav-shadow);
+  box-shadow:
+    var(--nav-shadow),
+    inset 0 1px 0 var(--glass-thin-rim);
 }
 
 /*
- * 浮层不做玻璃：菜单底下压的是正文，半透明会让两层文字叠在一起。
+ * 菜单面板不做玻璃：底下压的是正文，半透明会让两层文字叠在一起。
  * 用比纸面亮一级的实色 + 投影，保留「浮在纸上」的层次，也不牺牲可读性。
+ * 模态弹窗（.folio-dialog__panel）是另一种情形：底下压的是遮罩虚化后的
+ * 页面，已按用户拍板（2026-12-12）改为全局毛玻璃，见 reading.css。
  */
 .glass-panel {
   background-color: var(--surface-raised);

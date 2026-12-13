@@ -28,7 +28,6 @@ export default async function CategoriesPage() {
       <PageHeader
         kicker={t(locale, 'categories.kicker')}
         title={t(locale, 'categories.heading')}
-        en="Categories"
         description={t(locale, 'categories.description')}
         meta={
           <p className="meta">{tf(locale, 'categories.count', { count: categories.length })}</p>

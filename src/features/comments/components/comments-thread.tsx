@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { mergeThreadReplies } from '@/lib/api/domain/comment'
 import type { CommentItem, CommentPage } from '@/lib/api/domain/comment'
 import { iconClass } from '@/components/ui/icons'
 import { useLocale } from '@/lib/i18n/client'
 import { t, type MessageKey } from '@/lib/i18n/dictionary'
+import { notify } from '@/lib/notifications/store'
 import { CommentCard } from './comment-card'
 import { CommentComposer } from './comment-composer'
 
@@ -47,6 +48,9 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
   const [sort, setSort] = useState<Sort>('pinned')
   const [busy, setBusy] = useState<'more' | 'sort' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** 下一页取失败：自动加载停下，把按钮交回给读者重试 */
+  const [moreFailed, setMoreFailed] = useState(false)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
   const fetchPage = useCallback(
     async (nextPage: number, nextSort: Sort): Promise<CommentPage | null> => {
@@ -80,22 +84,52 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
     setPage(fresh)
   }, [fetchPage, locale, sort])
 
-  async function loadMore() {
+  /**
+   * 取下一页。
+   *
+   * 由列表底部的哨兵自动触发（对齐 Shiro 的 LoadMoreIndicator），不靠点按钮；
+   * 只有失败时才把按钮交回来重试。失败同时发 toast：列表底部那句小字常常
+   * 在视口之外，读者只会觉得「评论怎么停了」。
+   */
+  const loadMore = useCallback(async () => {
     if (busy) return
     setBusy('more')
     setError(null)
+    setMoreFailed(false)
+
     const next = await fetchPage(page.page + 1, sort)
     setBusy(null)
+
     if (!next) {
-      setError(t(locale, 'comments.loadFailed'))
+      const message = t(locale, 'comments.loadFailed')
+      setMoreFailed(true)
+      setError(message)
+      notify({ level: 'error', title: message })
       return
     }
+
     setPage((prev) => ({
       ...next,
       items: [...prev.items, ...next.items],
       total: next.total,
     }))
-  }
+  }, [busy, fetchPage, locale, page.page, sort])
+
+  // 自动加载：哨兵进入视口前 200px 就开始取，滚到底时内容已经就位
+  useEffect(() => {
+    if (!page.hasNext || moreFailed || busy) return
+    const node = sentinelRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore()
+      },
+      { rootMargin: '0px 0px 200px 0px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [busy, loadMore, moreFailed, page.hasNext])
 
   function changeSort(next: Sort) {
     if (next === sort || busy) return
@@ -158,11 +192,7 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
   return (
     <section aria-labelledby="comments-heading" className="comments">
       <header className="comments__head">
-        <h2
-          id="comments-heading"
-          data-en="Comments"
-          className="comments__title backdrop-title backdrop-title--sm"
-        >
+        <h2 id="comments-heading" className="comments__title">
           {t(locale, 'comments.title')}
           {page.total > 0 ? (
             <span className="comments__count inline-flex items-center gap-1">
@@ -173,11 +203,7 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
         </h2>
 
         {page.total > 0 ? (
-          <div
-            className="comments__sort"
-            role="group"
-            aria-label={t(locale, 'comments.sortLabel')}
-          >
+          <div className="comments__sort" role="group" aria-label={t(locale, 'comments.sortLabel')}>
             {SORTS.map((item) => (
               <button
                 key={item.value}
@@ -196,12 +222,16 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
       {allowGuest ? (
         <CommentComposer refId={refId} onSuccess={reload} />
       ) : (
-        <p className="comments__notice">{t(locale, 'comments.anonymousDisabled')}</p>
+        <p className="comments__notice">
+          <i aria-hidden="true" className={iconClass('commentLocked', 'comments__state-icon')} />
+          {t(locale, 'comments.anonymousDisabled')}
+        </p>
       )}
 
       <div aria-busy={sorting || undefined}>
         {page.items.length === 0 ? (
           <p className="comments__empty">
+            <i aria-hidden="true" className={iconClass('commentEmpty', 'comments__state-icon')} />
             {page.total > 0 ? t(locale, 'comments.emptyPage') : t(locale, 'comments.empty')}
           </p>
         ) : (
@@ -221,22 +251,34 @@ export function CommentsThread({ refId, timeZone, allowGuest, initial }: Comment
         )}
 
         {page.hasNext ? (
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={busy === 'more'}
-            className="comments__more inline-flex items-center gap-1"
-          >
-            <i
-              aria-hidden="true"
-              className={iconClass('loadMore', 'size-[0.9em]')}
-            />
-            {busy === 'more' ? t(locale, 'comments.loadingMore') : t(locale, 'comments.loadMore')}
-          </button>
+          moreFailed ? (
+            // 失败才出面：居中排，靠左会像「这一页没做完」
+            <div className="comments__more-center">
+              <button
+                type="button"
+                onClick={() => void loadMore()}
+                className="comments__more inline-flex items-center gap-1"
+              >
+                <i aria-hidden="true" className={iconClass('loadMore', 'size-[0.9em]')} />
+                {t(locale, 'comments.loadMore')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* 哨兵：1px 高，滚到它附近就自动取下一页 */}
+              <div ref={sentinelRef} className="comments__more-sentinel" aria-hidden="true" />
+              {busy === 'more' ? (
+                <p className="comments__more-center" role="status">
+                  {t(locale, 'comments.loadingMore')}
+                </p>
+              ) : null}
+            </>
+          )
         ) : null}
 
         {error ? (
           <p role="status" className="comments__error">
+            <i aria-hidden="true" className={iconClass('commentError', 'comments__state-icon')} />
             {error}
           </p>
         ) : null}

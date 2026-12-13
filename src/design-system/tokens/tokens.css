@@ -78,8 +78,7 @@
   /* 衬线只用于首屏身份名（HeroSection）。全站标题一律无衬线。 */
   --font-serif:
     'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, 'Times New Roman', serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   /* 代码专用栈：自托管 JetBrains Mono 打头（带连字，字形为代码优化），CJK 回退到
      与正文同一套自托管 Noto Sans SC —— 等宽栈里没有中文字形，代码里的中文注释
      若只靠 `monospace` 会掉到系统字体，与周围等宽英文不是同一套字形。
@@ -97,58 +96,48 @@
     monospace;
 
   /* ══ 3. 字号 ════════════════════════════════════════════════════ */
-  /* 一条比例尺：12 · 13 · 14 · 16 · 18 · 20 · 24 · 28 · 30 · 32 · 36 · 40 · 48
+  /* 一条比例尺：12 · 13 · 15 · 16 · 18 · 20 · 22 · 24 · 28 · 32 · 34 · 42
      行高只取四档，字距只取三档。标题字重 600，靠字号与颜色分层，不靠加粗。 */
   /* display 中段保持原断点结构（min < 320px、max > 1120px 生效），
-     斜率随上限 56→48 重算：1.95rem + 1.5vw，36px 起点、48px 封顶。 */
-  --text-display: clamp(2.25rem, 1.95rem + 1.5vw, 3rem); /* 36–48 */
+     斜率随上限 48→42 重算：1.75rem + 1.25vw，32px 起点、42px 封顶。 */
+  --text-display: clamp(2rem, 1.75rem + 1.25vw, 2.625rem); /* 32–42 */
   --text-display--line-height: 1.1;
   --text-display--letter-spacing: -0.02em;
 
-  /* 叠字水印字号：装饰层专用，取被衬托中文的约 1.4–2 倍——大到能衬出层次、
-     小到不与标题争重心；不进正文比例尺。角色名不带连字符（文档同步测试按
-     --text-[a-z0-9]+ 解析角色）。 */
-  --text-backdrop: clamp(2.75rem, 2.4rem + 1.75vw, 3.5rem); /* 44–56，页标题（32–40px）垫底 */
-  --text-backdrop--line-height: 1;
-  --text-backdrop--letter-spacing: -0.02em;
-  --text-watermark: clamp(1.75rem, 1.6rem + 0.75vw, 2rem); /* 28–32，区块标签（14px）/ 评论标题（18px）垫底 */
-  --text-watermark--line-height: 1;
-  --text-watermark--letter-spacing: -0.02em;
-
-  --text-pageheading: clamp(2rem, 1.75rem + 1.25vw, 2.5rem); /* 32–40 */
+  --text-pageheading: clamp(1.75rem, 1.6rem + 0.75vw, 2.125rem); /* 28–34 */
   --text-pageheading--line-height: 1.3;
   --text-pageheading--letter-spacing: -0.02em;
 
-  --text-headline: clamp(1.75rem, 1.5rem + 1.25vw, 2.125rem); /* 28–34 */
+  --text-headline: clamp(1.5rem, 1.375rem + 0.6vw, 1.75rem); /* 24–28 */
   --text-headline--line-height: 1.3;
   --text-headline--letter-spacing: -0.02em;
 
-  --text-title: clamp(1.5rem, 1.375rem + 0.6vw, 1.75rem); /* 24–28 */
+  --text-title: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem); /* 20–24 */
   --text-title--line-height: 1.3;
   --text-title--letter-spacing: -0.02em;
 
-  --text-rowtitle: 1.25rem; /* 20 */
+  --text-rowtitle: 1.125rem; /* 18 */
   --text-rowtitle--line-height: 1.3;
 
-  --text-h2: 1.5rem; /* 24 */
+  --text-h2: 1.375rem; /* 22 */
   --text-h2--line-height: 1.3;
   --text-h2--letter-spacing: -0.02em;
-  --text-h3: 1.125rem; /* 18 */
+  --text-h3: 1rem; /* 16 */
   --text-h3--line-height: 1.5;
 
-  --text-body: 1rem; /* 16 */
+  --text-body: 0.9375rem; /* 15 */
   --text-body--line-height: 1.7;
-  --text-lead: 1.125rem; /* 18 */
+  --text-lead: 1rem; /* 16 */
   --text-lead--line-height: 1.7;
 
-  --text-small: 0.875rem; /* 14 */
+  --text-small: 0.8125rem; /* 13 */
   --text-small--line-height: 1.5;
-  --text-caption: 0.8125rem; /* 13 */
+  --text-caption: 0.75rem; /* 12 */
   --text-caption--line-height: 1.5;
-  --text-meta: 0.8125rem; /* 13 */
+  --text-meta: 0.75rem; /* 12 */
   --text-meta--line-height: 1.5;
 
-  --text-code: 0.875rem; /* 14 */
+  --text-code: 0.8125rem; /* 13 */
   --text-code--line-height: 1.5;
 
   /* 字距三档：标题收紧 / 正文 0 / 标签放宽 */
@@ -236,8 +225,6 @@
   --shadow-pop: var(--shadow-overlay);
 
   /* ══ 7. 层级 ════════════════════════════════════════════════════ */
-  /* 负层级：叠字水印等垫底装饰，只相对宿主文字退后，仍高于页面背景 */
-  --z-backdrop: -1;
   --z-base: 0;
   --z-sticky: 10;
   --z-dock: 30;
@@ -276,8 +263,10 @@
      卡片底座统一（AI 卡归位 surface-lift）一并删除 */
   /* 遮罩墨色：donate / 精读窗口等「墨底反色浮层」的遮罩。原名额
      --inline-code-ink 名不副实（行内代码早已改用 --code-surface），0.7 改为按真实
-     用途命名。消费者：reading.css 的遮罩底。 */
-  --scrim-ink: color-mix(in oklab, var(--color-ink) 68%, transparent);
+     用途命名。消费者：reading.css 的遮罩底。
+     2026-12-12 从 68% 收薄到 40%：配合 --scrim-veil-blur 只负责压暗背景，
+     不再和弹窗玻璃叠成三层模糊（GPT/Gemini 咨询的合并结论）。 */
+  --scrim-ink: color-mix(in oklab, var(--color-ink) 40%, transparent);
   /* 表格斑马纹：tbody 偶数行极淡底纹，从 --edge 派生（与行线同源），极淡到只够
      在宽表里「牵引视线」而不与行分隔线争夺注意力。 */
   --table-stripe-bg: color-mix(in srgb, var(--edge) 40%, transparent);
@@ -316,9 +305,6 @@
   --text-secondary: var(--color-ink-muted);
   --text-tertiary: var(--color-ink-faint);
   --text-heading: var(--color-heading);
-  /* 叠字水印（Bilingual Overlay Typography）：大号淡色英文垫底的装饰层。
-     从标题色派生，浅暗两主题同一语义、自动跟随。 */
-  --text-faint: color-mix(in oklab, var(--text-heading) 8%, transparent);
 
   /* 状态 */
   --state-danger: var(--color-danger);
@@ -330,6 +316,11 @@
   --edge: var(--color-line);
   --edge-strong: var(--color-line-strong);
   --edge-frost: color-mix(in srgb, var(--color-frost) 72%, var(--color-ink) 8%);
+  /* 弱辅助线（L3）：辅助区卡片与标签这类「存在但不该抢眼」的边界。
+     落在纸上约等于 rgba(0,0,0,0.03)，比 --edge（≈0.09）淡三档——先在 45% 试过，
+     实机仍像一条实线（我们的纸面比 innei.in 平整，同一 alpha 更显），收到 30%。
+     --edge 是 L2 内容分组线，别拿它画卡片壳。 */
+  --edge-hairline: color-mix(in srgb, var(--color-line) 30%, transparent);
 
   /* 线条层级：同一条 1px 线在页面里承担三种语义，颜色必须分档，否则每道分隔
      都在争夺同一种注意力（页脚因此和普通 section 分不开）。取值与 --edge 系
@@ -344,6 +335,7 @@
   --accent-strong: var(--color-accent-strong);
   --accent-wash: var(--color-accent-wash);
   --accent-line: var(--color-accent-line);
+  --accent-active: var(--color-accent-active);
 
   /* 标签纸 */
   --note-sage: var(--color-note-sage);
@@ -369,11 +361,46 @@
   --nav-dock-radius: var(--radius-md);
   --nav-dock-offset: var(--space-3);
 
-  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 82%, transparent);
+  /* ── 玻璃材质体系（2026-12-12 分档重构，参考 visionOS 景深思路）──────────
+     层次靠档差读出来，不靠某个绝对值：薄玻璃（常驻悬浮）与厚玻璃（临时浮层）
+     每一项都跳开——blur 差 8px、底色差 6%、高光差一倍、投影差一个量级。
+     差值不够（旧版 14/12px）肉眼就读不出谁压着谁。
+     参数分设不绑定：调导航不会意外改变弹窗材质。 */
+
+  /* 薄玻璃 L2：顶栏 / 右下工具胶囊等常驻悬浮层。
+     90% 是中文长文的可读性下限（GPT 咨询结论：低于 88% 正文会叠影）。 */
+  --glass-thin-backdrop: color-mix(in srgb, var(--color-paper-raised) 90%, transparent);
+  --glass-thin-blur: 16px;
+  --glass-thin-saturate: 1.25;
+  --glass-thin-rim: color-mix(in srgb, var(--color-paper-lift) 30%, transparent);
+  --glass-thin-shadow:
+    0 4px 16px rgb(var(--shadow-color) / 0.045), 0 12px 32px rgb(var(--shadow-color) / 0.035);
+
+  /* 厚玻璃 L3：模态弹窗等临时浮层，压的是遮罩虚化后的页面。
+     96% 接近实色但保留微弱环境融合；投影双层：环境大影交代高度 +
+     接触小影交代轮廓，靠「宽而柔」而不是「更黑」做出离页感。 */
+  --glass-thick-backdrop: color-mix(in srgb, var(--color-paper-raised) 96%, transparent);
+  --glass-thick-blur: 24px;
+  --glass-thick-saturate: 1.15;
+  --glass-thick-rim: color-mix(in srgb, var(--color-paper-lift) 50%, transparent);
+  --glass-thick-shadow:
+    0 12px 32px rgb(var(--shadow-color) / 0.1), 0 28px 72px rgb(var(--shadow-color) / 0.12);
+
+  /* 遮罩 L1：只压暗、不再造一层玻璃。旧版墨色 68% + blur 12px 会把
+     「导航糊一次、遮罩糊一次、弹窗再糊一次」叠成浑浊；收薄到 40% +
+     4px 轻虚化，让背景「退后」而不是「变毛玻璃」。 */
+  --scrim-veil-blur: 4px;
+
+  --nav-backdrop: var(--glass-thin-backdrop);
   --nav-edge: color-mix(in srgb, var(--color-line-strong) 60%, transparent);
-  --nav-shadow: var(--shadow-overlay);
-  --nav-blur: 14px;
-  --nav-saturate: 1.12;
+  --nav-shadow: var(--glass-thin-shadow);
+  --nav-blur: var(--glass-thin-blur);
+  --nav-saturate: var(--glass-thin-saturate);
+
+  /* 弹窗吃厚玻璃档，不再沿用导航参数（旧版 blur 14 与弹窗 12 只差 2px 是层次病的根）。 */
+  --dialog-backdrop: var(--glass-thick-backdrop);
+  --dialog-blur: var(--glass-thick-blur);
+  --dialog-saturate: var(--glass-thick-saturate);
 
   /* 移动端底部 Dock 的轻毛玻璃参数（globals.css 的 <48rem 断点覆盖
      --nav-backdrop / --nav-edge / --nav-shadow 时引用）。
@@ -383,8 +410,7 @@
   --nav-dock-backdrop: color-mix(in srgb, var(--color-paper) 82%, transparent);
   --nav-dock-edge: color-mix(in srgb, var(--color-ink) 6%, transparent);
   --nav-dock-shadow:
-    0 2px 6px rgb(var(--shadow-color) / 0.03),
-    0 10px 28px -6px rgb(var(--shadow-color) / 0.08);
+    0 2px 6px rgb(var(--shadow-color) / 0.03), 0 10px 28px -6px rgb(var(--shadow-color) / 0.08);
 
   --nav-ink: var(--color-ink-muted);
   --nav-ink-strong: var(--color-heading);
@@ -448,8 +474,22 @@
 
   --reading-surface: color-mix(in oklab, var(--color-paper-raised) 94%, var(--color-paper));
 
-  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 88%, transparent);
+  /* 暗色玻璃（2026-12-12 分档）：暗色不照搬亮色——薄玻璃底色从 88% 抬到
+     91% 防止和 #18181b 页面融成「黑色洞穴」，厚玻璃维持 96%；饱和度整体
+     收敛（薄 1.25 / 厚 1.15），否则底层代码高亮与链接色会透过玻璃染出霓虹斑；
+     内高光压到 9% / 13%，超过 20% 的白线在暗色上是塑料感。 */
+  --nav-backdrop: color-mix(in srgb, var(--color-paper-raised) 91%, transparent);
   --nav-edge: color-mix(in srgb, var(--color-line-strong) 72%, transparent);
+  --dialog-backdrop: color-mix(in srgb, var(--color-paper-raised) 96%, transparent);
+  --glass-thin-blur: 18px;
+  --glass-thick-blur: 24px;
+  --glass-thin-saturate: 1.25;
+  --glass-thick-saturate: 1.15;
+  --glass-thin-rim: color-mix(in srgb, var(--color-paper-lift) 9%, transparent);
+  --glass-thick-rim: color-mix(in srgb, var(--color-paper-lift) 13%, transparent);
+  /* 暗色遮罩必须用纯黑：--color-ink 在暗色是柔白，混出来是「白雾盖屏」
+     （实测背景被洗成 #6f6f72），与压暗的语义相反。 */
+  --scrim-ink: rgb(0 0 0 / 0.5);
   --nav-ink: var(--color-ink-muted);
   --nav-ink-strong: var(--color-ink-soft);
   --nav-item-hover: color-mix(in srgb, var(--color-accent) 14%, transparent);

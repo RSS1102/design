@@ -80,7 +80,6 @@ export default async function SeriesPage({ params, searchParams }: SeriesPagePro
     <Container>
       <IndexPageHeader
         title={topic.name}
-        en="Notes"
         meta={
           <p className="meta">
             {tf(locale, 'meta.listSummary', {

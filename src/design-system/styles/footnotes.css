@@ -9,9 +9,9 @@
 /* ── 1. 正文引用 ───────────────────────────────────────────── */
 
 .prose .footnote-ref {
-  /* 0.75em × 16px 正文 = 12px：上标角标是可点击信息，不吃 12px 豁免
-     （正文 17px 时代的 0.72em = 12.24px，0.8 定案正文降到 16px 后同步提到 0.75） */
-  font-size: 0.75em;
+  /* 0.8em × 15px 正文 = 12px：上标角标是可点击信息，不吃 12px 豁免
+     （正文 17px 时代的 0.72em = 12.24px，0.8 定案正文降到 15px 后同步提到 0.8） */
+  font-size: 0.8em;
   line-height: 0;
   vertical-align: super;
   letter-spacing: 0;

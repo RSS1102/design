@@ -16,6 +16,7 @@ import {
   FOOTER_SECTION_LINK_MAX,
   FOOTER_SECTION_MAX,
   FOOTER_SECTION_NAME_MAX,
+  FRIEND_ANNOUNCEMENT_MAX,
   HERO_DESCRIPTION_MAX,
   HERO_TEMPLATE_CLASS_MAX,
   HERO_TEMPLATE_MAX,
@@ -28,6 +29,7 @@ import {
   cloneDefaultThemeConfig,
 } from './defaults'
 import type {
+  FriendLinkVisibleState,
   ThemeConfig,
   ThemeCustom,
   ThemeDonate,
@@ -35,6 +37,7 @@ import type {
   ThemeFooter,
   ThemeFooterLink,
   ThemeFooterLinkSection,
+  ThemeFriends,
   ThemeHero,
   ThemeHeroTitleElement,
   ThemeHomepage,
@@ -372,38 +375,32 @@ export function parseHomepage(value: unknown, fallback: ThemeHomepage): ThemeHom
 
 /* ── homepage.more ─────────────────────────────────────────── */
 
-const VALID_MORE_TYPES = new Set(['like', 'subscribe', 'link'])
-
+/**
+ * 只解析自定义链接。
+ *
+ * 点赞 / 订阅是组件内置的固定入口，配置里写它们没有任何意义——老配置里
+ * `type: like` 这类条目没有 `url`，会在下面被 `safeNavHref` 判掉，
+ * 属「不兼容旧配置」而不是「悄悄当成链接」。
+ */
 function parseHomepageMoreItem(value: unknown): ThemeHomepageMoreItem | null {
   if (!isRecord(value)) return null
 
   const title = readString(value.title, HOME_MORE_TITLE_MAX)
   if (!title) return null
 
-  const rawType = typeof value.type === 'string' ? value.type : 'link'
-  const type = VALID_MORE_TYPES.has(rawType) ? (rawType as ThemeHomepageMoreItem['type']) : 'link'
-
-  // link 类型需要有效地址（站内路径或 http(s)）；like/subscribe 是内置入口
-  let url: string | null = null
-  if (type === 'link') {
-    url = safeNavHref(value.url)
-    if (!url) return null
-  }
+  const url = safeNavHref(value.url)
+  if (!url) return null
 
   const rawIcon = record(value.icon)
   const icon = rawIcon.type && rawIcon.name ? parseSocialIcon(rawIcon) : null
   const color = safeSocialColor(value.color)
 
-  return { title, type, url, icon, color }
+  return { title, url, icon, color }
 }
 
 function parseHomepageMore(value: unknown, fallback: ThemeHomepageMore): ThemeHomepageMore {
   const source = record(value)
-  const enabled = readBool(source.enabled, fallback.enabled)
-
-  if (!Array.isArray(source.items)) {
-    return { enabled, items: fallback.items }
-  }
+  if (!Array.isArray(source.items)) return { items: fallback.items }
 
   const items: ThemeHomepageMoreItem[] = []
   for (const raw of source.items) {
@@ -412,7 +409,7 @@ function parseHomepageMore(value: unknown, fallback: ThemeHomepageMore): ThemeHo
     if (item) items.push(item)
   }
 
-  return { enabled, items: items.length > 0 ? items : fallback.items }
+  return { items }
 }
 
 /* ── donate ─────────────────────────────────────────────────── */
@@ -486,6 +483,70 @@ function parseCustom(value: unknown): ThemeCustom {
   return { css: urls }
 }
 
+/* ── friends ────────────────────────────────────────────────── */
+
+/**
+ * 可见状态白名单的**唯一**词表。
+ *
+ * 数组而不是 Set，是为了让顺序确定（配置顺序无关，输出按此顺序去重后排列，
+ * 测试与调试时不必关心 Set 的迭代细节）；匹配是**精确相等**，不做大小写折叠、
+ * 不做 trim —— 写错就是非法项，而不是被悄悄纠正成一个能生效的值。
+ */
+const FRIEND_VISIBLE_STATE_NAMES: readonly FriendLinkVisibleState[] = ['pass', 'pending', 'expired']
+
+function isFriendVisibleState(value: unknown): value is FriendLinkVisibleState {
+  return (
+    typeof value === 'string' && (FRIEND_VISIBLE_STATE_NAMES as readonly string[]).includes(value)
+  )
+}
+
+/**
+ * 解析可见状态白名单。
+ *
+ * 返回 `null` 表示「这份配置没有给出可用的白名单」，由调用方回退默认值。
+ * 三条规则都是 fail-closed：
+ *   - 不是数组 → null（不是「猜测配置作者想要什么」）；
+ *   - 逐项过滤，非法项（数字、`blocked`、`rejected`、未知字符串、null、对象）
+ *     直接丢弃，不降级成 `pass`，也不让整个数组作废；
+ *   - 过滤后为空 → null（全非法与空数组都回到默认，而不是「一个都不显示」，
+ *     否则一次写错就会把整页友链清空）。
+ */
+export function parseFriendVisibleStates(value: unknown): FriendLinkVisibleState[] | null {
+  if (!Array.isArray(value)) return null
+
+  const states: FriendLinkVisibleState[] = []
+  for (const raw of value) {
+    if (!isFriendVisibleState(raw) || states.includes(raw)) continue
+    states.push(raw)
+  }
+
+  return states.length > 0 ? states : null
+}
+
+/**
+ * 解析公告。
+ *
+ * 只有非空字符串才算「有公告」：
+ *   - 非字符串（对象 / 数字 / null）→ null，交给渲染层跳过整个容器；
+ *   - 超长 → null（**整字段丢弃，不截断**，理由见 FRIEND_ANNOUNCEMENT_MAX）；
+ *   - 只有空白字符 → null，否则页面上会出现一个空盒子。
+ * 内容本身不做 trim：Markdown 的前导空格是有意义的（缩进代码块）。
+ */
+export function parseFriendAnnouncement(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  if (value.length > FRIEND_ANNOUNCEMENT_MAX) return null
+  return value.trim() ? value : null
+}
+
+export function parseFriends(value: unknown, fallback: ThemeFriends): ThemeFriends {
+  const source = record(value)
+  return {
+    announcement: parseFriendAnnouncement(source.announcement),
+    // 回退用 fallback 而不是硬编码默认值：调用方传了自定义默认值时也要尊重
+    visibleStates: parseFriendVisibleStates(source.visibleStates) ?? [...fallback.visibleStates],
+  }
+}
+
 /* ── 入口 ───────────────────────────────────────────────────── */
 
 /**
@@ -510,6 +571,7 @@ export function parseThemeConfig(
     custom: parseCustom(input.custom),
     homepage: parseHomepage(input.homepage, fallback.homepage),
     donate: parseDonate(input.donate, fallback.donate),
+    friends: parseFriends(input.friends, fallback.friends),
     bandevtool: {
       // 默认关闭：只有显式 true 才生效
       enabled: readBool(record(input.bandevtool).enabled, false),

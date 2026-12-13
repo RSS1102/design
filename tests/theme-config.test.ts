@@ -483,98 +483,74 @@ describe('Theme：Homepage more', () => {
   /** 只关心 more 段，其余字段用默认值兜底 */
   const parseMore = (more: unknown) => parseHomepage({ more }, DEFAULT_THEME_CONFIG.homepage).more
 
-  it('未配置时给出「点赞 + 订阅」的最小可用组合', () => {
+  it('默认没有自定义链接：点赞 / 订阅由组件内置，不需要配置', () => {
     const { more } = parseThemeConfig({}).homepage
     expect(more).toEqual(DEFAULT_THEME_CONFIG.homepage.more)
-    expect(more.enabled).toBe(true)
-    expect(more.items.map((item) => item.type)).toEqual(['like', 'subscribe'])
+    expect(more.items).toEqual([])
   })
 
-  it('三种类型都保留：like / subscribe 不需要 URL，link 需要', () => {
+  it('保留自定义链接：站点路径与外部地址都收，图标 / 颜色可选', () => {
+    const more = parseMore({
+      items: [
+        { title: '归档', url: '/archives' },
+        { title: 'GitHub', url: 'https://github.com/miaoermua' },
+        { title: '全部文章', url: '/posts', icon: { type: 'builtin', name: 'rss' } },
+      ],
+    })
+
+    expect(more.items).toEqual([
+      { title: '归档', url: '/archives', icon: null, color: null },
+      { title: 'GitHub', url: 'https://github.com/miaoermua', icon: null, color: null },
+      { title: '全部文章', url: '/posts', icon: { type: 'builtin', name: 'rss' }, color: null },
+    ])
+  })
+
+  it('老配置里 type: like / subscribe 的条目没有 url，被丢弃且不回落', () => {
     const more = parseMore({
       items: [
         { title: '喜欢', type: 'like' },
         { title: '订阅', type: 'subscribe' },
         { title: '归档', type: 'link', url: '/archives' },
-        { title: 'GitHub', type: 'link', url: 'https://github.com/miaoermua' },
       ],
     })
 
-    expect(more.items).toEqual([
-      { title: '喜欢', type: 'like', url: null, icon: null, color: null },
-      { title: '订阅', type: 'subscribe', url: null, icon: null, color: null },
-      { title: '归档', type: 'link', url: '/archives', icon: null, color: null },
-      {
-        title: 'GitHub',
-        type: 'link',
-        url: 'https://github.com/miaoermua',
-        icon: null,
-        color: null,
-      },
-    ])
+    // 只剩真正带地址的那条；内置入口由组件自己渲染，不靠配置
+    expect(more.items.map((item) => item.title)).toEqual(['归档'])
+    expect(more.items[0]).not.toHaveProperty('type')
   })
 
-  it('未知 type 回落到 link 而不是丢条目（只要 URL 合法）', () => {
-    const more = parseMore({ items: [{ title: '写错的类型', type: 'donate', url: '/x' }] })
-    expect(more.items[0]).toEqual({
-      title: '写错的类型',
-      type: 'link',
-      url: '/x',
-      icon: null,
-      color: null,
-    })
-  })
-
-  it('link 缺 URL 或伪协议被丢弃；全被丢弃时回落默认组合', () => {
-    const partial = parseMore({
-      items: [
-        { title: '没有地址', type: 'link' },
-        { title: '伪协议', type: 'link', url: 'javascript:alert(1)' },
-        { title: '协议相对', type: 'link', url: '//evil.example/x' },
-        { title: '好的', type: 'link', url: '/ok' },
-      ],
-    })
-    expect(partial.items.map((item) => item.title)).toEqual(['好的'])
-
-    const allInvalid = parseMore({ items: [{ title: '没有地址', type: 'link' }] })
-    expect(allInvalid.items).toEqual(DEFAULT_THEME_CONFIG.homepage.more.items)
-  })
-
-  it('缺标题的条目丢弃，过长的标题被截断', () => {
+  it('缺标题、缺地址、伪协议、协议相对地址都被丢弃', () => {
     const more = parseMore({
       items: [
-        { type: 'like' },
-        { title: '   ', type: 'link', url: '/blank' },
-        { title: 'x'.repeat(HOME_MORE_TITLE_MAX + 10), type: 'link', url: '/long' },
+        { url: '/no-title' },
+        { title: '   ', url: '/blank' },
+        { title: '没有地址' },
+        { title: '伪协议', url: 'javascript:alert(1)' },
+        { title: '协议相对', url: '//evil.example/x' },
+        { title: '好的', url: '/ok' },
       ],
     })
 
-    expect(more.items).toHaveLength(1)
-    expect(more.items[0].title).toHaveLength(HOME_MORE_TITLE_MAX)
+    expect(more.items.map((item) => item.title)).toEqual(['好的'])
   })
 
-  it('条目数量按上限截断', () => {
-    const items = Array.from({ length: HOME_MORE_ITEM_MAX + 6 }, (_, index) => ({
-      title: `入口 ${index}`,
-      type: 'link',
-      url: `/p/${index}`,
-    }))
-    expect(parseMore({ items }).items).toHaveLength(HOME_MORE_ITEM_MAX)
-  })
-
-  it('enabled 可关闭，items 不被清空', () => {
-    const more = parseMore({
-      enabled: false,
-      items: [{ title: '归档', type: 'link', url: '/archives' }],
+  it('条目数量与标题长度按上限收敛', () => {
+    const many = parseMore({
+      items: Array.from({ length: HOME_MORE_ITEM_MAX + 6 }, (_, index) => ({
+        title: `入口 ${index}`,
+        url: `/p/${index}`,
+      })),
     })
-    expect(more.enabled).toBe(false)
-    expect(more.items).toHaveLength(1)
+    expect(many.items).toHaveLength(HOME_MORE_ITEM_MAX)
+
+    const long = parseMore({
+      items: [{ title: 'x'.repeat(HOME_MORE_TITLE_MAX + 10), url: '/long' }],
+    })
+    expect(long.items[0].title).toHaveLength(HOME_MORE_TITLE_MAX)
   })
 
-  it('items 不是数组时回落默认条目，enabled 仍按配置读取', () => {
-    const more = parseMore({ enabled: false, items: 'oops' })
-    expect(more.enabled).toBe(false)
-    expect(more.items).toEqual(DEFAULT_THEME_CONFIG.homepage.more.items)
+  it('items 不是数组时回落默认值（空列表）', () => {
+    expect(parseMore({ items: 'oops' }).items).toEqual([])
   })
 })
 

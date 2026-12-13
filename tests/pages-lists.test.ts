@@ -154,17 +154,32 @@ describe('标签：颜色跟着名字走，与顺序无关', () => {
   })
 })
 
-describe('友链：只展示已通过审核且未隐藏的', () => {
+describe('友链：按可见状态白名单展示，且永远排除 hidden', () => {
   /**
-   * 这条规则在 `repositories/site.ts` 里是 `.filter((link) => link.state === 0 && !link.hidden)`。
-   * core 的 `LinkState.Pass = 0` —— 写成 `=== 1` 会让**所有**友链消失，
-   * 而且类型检查、构建、页面渲染全都不会报错。这里用源码契约钉住它。
+   * 0.7.37 起过滤不再是硬编码的 `state === 0`，而是主题配置的 `visibleStates`
+   * 白名单；但**状态码本身**仍然只来自这一张字面名映射表：
+   * `pass` = 0 / `pending` = 1 / `expired` = 2（core 的 `LinkState.Pass = 0`，
+   * 写成 `=== 1` 会让所有友链消失，而且类型检查、构建、页面渲染都不会报错）。
+   * 屏蔽（3）/ 拒绝（4）刻意不在这张表里 —— 配置无法打开它们。
    */
   const source = readFile('src/lib/api/repositories/site.ts')
 
-  it('过滤条件是 state === 0（Pass），不是 1', () => {
-    expect(source).toContain('link.state === 0')
+  it('字面名映射到 0 / 1 / 2，且不存在 state === 1 这种猜测', () => {
+    expect(source).toContain('pass: 0')
+    expect(source).toContain('pending: 1')
+    expect(source).toContain('expired: 2')
     expect(source).not.toMatch(/state\s*===\s*1\b/)
+  })
+
+  it('映射表里没有 blocked / rejected：屏蔽与拒绝无法被配置打开', () => {
+    // 只看映射表本身（注释里会提到这些名字，说明「为什么没有它们」）
+    const start = source.indexOf('FRIEND_LINK_STATE_BY_NAME = {')
+    const end = source.indexOf('as const satisfies', start)
+    const table = source.slice(start, end)
+    expect(table).toContain('pass')
+    expect(table).toContain('pending')
+    expect(table).toContain('expired')
+    expect(table).not.toMatch(/blocked|rejected/)
   })
 
   it('同时排除 hidden', () => {

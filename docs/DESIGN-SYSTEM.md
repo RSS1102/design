@@ -96,7 +96,7 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | 主题深     | `--color-accent-strong` | `#4c6497` | **唯一可用于文字的强调色**；全表面 ≥ 4.5:1（最差 frost 4.63）             |
 | 主题洗     | `--color-accent-wash`   | `#f0f3fa` | 选中底、标签底、`::selection`                                              |
 | 主题线     | `--color-accent-line`   | `#d5def0` | kicker 前短横线、引线                                                      |
-| 主题按     | `--color-accent-active` | `#3f547f` | 按下态预留，当前无消费者                                                  |
+| 主题按     | `--color-accent-active` | `#3f547f` | `.folio-btn--accent` 的 hover 加深态                                      |
 | 危险       | `--color-danger`        | `#b91c1c` | 经 `--state-danger` 消费；纸面 6.47                                        |
 | 警告       | `--color-warning`       | `#854d0e` | 经 `--state-warning` 消费；纸面 6.85                                       |
 | 成功       | `--color-success`       | `#166534` | 经 `--state-success` 消费；纸面 7.13                                       |
@@ -179,10 +179,10 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | `--text-secondary`                                                                   | ink-muted                                               | 一切要读的次级文字（含 13px meta）        | 有                                      |
 | `--text-tertiary`                                                                    | ink-faint                                               | 装饰专用：图标 / 分隔点 / 图表线          | 有（白名单见 `design-color-system`）    |
 | `--text-heading`                                                                     | heading                                                 | 所有标题                                  | 有                                      |
-| `--text-faint`                                                                       | `color-mix(in oklab, heading 8%, transparent)`          | 叠字水印（大号淡色英文垫底，装饰层）      | 有                                      |
 | `--edge` / `--edge-strong`                                                           | line / line-strong                                      | 实线 / 强分隔                             | 有                                      |
 | `--edge-frost`                                                                       | `color-mix(in srgb, frost 72% + ink 8%)`                | 纸面外框、浮层描边                        | 有                                      |
-| `--accent` / `--accent-soft` / `--accent-strong` / `--accent-wash` / `--accent-line` | 见 §3.1                                                 | 交互与强调                                | 有                                      |
+| `--edge-hairline`                                                                    | `color-mix(in srgb, line 30% + transparent)`            | L3 弱线：辅助区卡片壳、标签药丸描边       | 有                                      |
+| `--accent` / `--accent-soft` / `--accent-strong` / `--accent-wash` / `--accent-line` / `--accent-active` | 见 §3.1                                       | 交互与强调                                | 有                                      |
 | `--state-danger`                                                                     | `--color-danger`                                        | 危险状态                                  | 有                                      |
 | `--state-warning`                                                                    | `--color-warning`                                       | 警告状态                                  | 有                                      |
 | `--state-success`                                                                    | `--color-success`                                       | 成功状态                                  | 有                                      |
@@ -198,15 +198,32 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 
 「仅 tokens 内部」= 该变量只被 `tokens.css` 里另一条 Token 消费，不是死 Token。
 
+### 4.0.1 玻璃材质体系（2026-12-12 分档重构）
+
+层次靠**档差**读出来，不靠某个绝对值。薄玻璃（常驻悬浮）与厚玻璃（临时浮层）每一项都跳开：blur 差 8px、底色差 6%、内高光差一倍以上、投影差一个量级。旧版导航 14px / 弹窗 12px 只差 2px，肉眼读不出谁压着谁——那是这次重构要修的病。
+
+| 层 | 消费者 | blur（亮/暗） | 底色（亮/暗） | saturate（亮/暗） | 内高光（亮/暗） | 投影 |
+| -- | ------ | ------------- | ------------- | ----------------- | --------------- | ---- |
+| L1 遮罩 | `.folio-dialog__backdrop`、`.donate-layer__backdrop` | `--scrim-veil-blur` 4px | `--scrim-ink` 墨色 40% / 暗 50% | — | — | 无 |
+| L2 薄玻璃 | `.glass-nav`（顶栏、工具胶囊） | 16px / 18px | `paper-raised` 90% / 91% | 1.25 / 1.25 | 白 30% / 9% | `--glass-thin-shadow` 双层轻影 |
+| L3 厚玻璃 | `.folio-dialog__panel` | 24px / 24px | `paper-raised` 96% / 96% | 1.15 / 1.15 | 白 50% / 13% | `--glass-thick-shadow` 环境大影 + 接触小影 |
+
+规则：
+
+1. **遮罩只压暗，不造玻璃**。旧版墨色 68% + blur 12px 会叠出「导航糊一次、遮罩糊一次、弹窗再糊一次」的三层浑浊；收薄到 40% + 4px。
+2. **暗色不照搬亮色**：薄玻璃底色抬到 91% 防止和 `#18181b` 页面融成黑色洞穴；饱和度收敛（代码高亮/链接色会透过玻璃染出霓虹斑）；白描边与内高光压在 ≤13%，超过就是塑料感。
+3. **参数分设不绑定**：`--nav-*` 引用 `--glass-thin-*`，`--dialog-*` 引用 `--glass-thick-*`，调一层不会意外改变另一层。
+4. 菜单面板（`.glass-panel`）仍然刻意实色，不参与分档；零散组件私参（相册翻页 6px、媒体 8px）服务于图片交互，不并入本体系。
+
 ### 4.1 导航组件语义变量（`--nav-*`）
 
 | 变量                    | 亮色               | 暗色               | 场景                     |
 | ----------------------- | ------------------ | ------------------ | ------------------------ |
-| `--nav-backdrop`        | `paper-raised` 82% | `paper-raised` 88% | 卡片与菜单底             |
+| `--nav-backdrop`        | `glass-thin-backdrop`（90%） | `paper-raised` 91% | 卡片与菜单底             |
 | `--nav-edge`            | `line-strong` 60%  | `line-strong` 72%  | 发丝边                   |
-| `--nav-shadow`          | `var(--shadow-overlay)` | 同亮色         | 悬浮投影                 |
-| `--nav-blur`            | 14px               | 14px               | 毛玻璃半径               |
-| `--nav-saturate`        | 1.12               | 1.12               | 毛玻璃饱和度             |
+| `--nav-shadow`          | `var(--glass-thin-shadow)` | 同亮色         | 悬浮投影                 |
+| `--nav-blur`            | `var(--glass-thin-blur)`（16px） | 18px        | 毛玻璃半径               |
+| `--nav-saturate`        | `var(--glass-thin-saturate)`（1.25） | 1.25  | 毛玻璃饱和度             |
 | `--nav-ink`             | `ink-muted`        | `ink-muted`        | 非选中项文字与图标       |
 | `--nav-ink-strong`      | `color-heading`    | `color-ink-soft`   | 悬停 / 选中文字          |
 | `--nav-item-hover`      | `accent-soft` 12%  | `accent` 14%       | hover 底                 |
@@ -241,21 +258,19 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 
 | 角色        | Token                | 值                                                                     | 用途                                   |
 | ----------- | -------------------- | ---------------------------------------------------------------------- | -------------------------------------- |
-| Display     | `--text-display`     | `clamp(2.25rem, 1.95rem + 1.5vw, 3rem)`，lh **1.1**，ls **−0.02em**    | 首屏身份名（36–48px）                  |
-| PageHeading | `--text-pageheading` | `clamp(2rem, 1.75rem + 1.25vw, 2.5rem)`，lh **1.3**，ls **−0.02em**    | 内页页头（32–40px）                    |
-| Headline    | `--text-headline`    | `clamp(1.75rem, 1.5rem + 1.25vw, 2.125rem)`，lh **1.3**，ls **−0.02em** | 文章详情 h1（28–34px）                 |
-| Title       | `--text-title`       | `clamp(1.5rem, 1.375rem + 0.6vw, 1.75rem)`，lh **1.3**，ls **−0.02em**  | 日记详情 h1、卡片标题（24–28px）       |
-| RowTitle    | `--text-rowtitle`    | 1.25rem（固定 20px）/ lh **1.3** / 无字距                              | 文章行、日记条目标题                   |
-| H2          | `--text-h2`          | 1.5rem / lh **1.3** / ls **−0.02em**                                   | 节标题、索引左轨标签                   |
-| H3          | `--text-h3`          | 1.125rem / lh **1.5** / 无字距                                         | 卡片标题、正文三级标题                 |
-| Body        | `--text-body`        | 1rem / lh **1.7** / 无字距                                             | `.prose` 阅读正文（16px）              |
-| Lead        | `--text-lead`        | 1.125rem / lh **1.7** / 无字距                                         | 导语、摘要（18px）                     |
-| Small       | `--text-small`       | 0.875rem / lh **1.5** / 无字距                                         | 说明文、按钮、筛选（14px）             |
-| Caption     | `--text-caption`     | 0.8125rem / lh **1.5** / 无字距                                        | 图注、注释、表头（13px）               |
-| Meta        | `--text-meta`        | 0.8125rem / lh **1.5** / 无字距                                        | 日期、阅读数、kicker（13px）           |
-| Code        | `--text-code`        | 0.875rem / lh **1.5** / 无字距                                         | 行内与代码块（14px）                   |
-| Backdrop    | `--text-backdrop`    | `clamp(2.75rem, 2.4rem + 1.75vw, 3.5rem)`，lh **1**，ls **−0.02em**    | 叠字水印大号（44–56px，页标题的约 1.4 倍），装饰层不进正文比例尺 |
-| Watermark   | `--text-watermark`   | `clamp(1.75rem, 1.6rem + 0.75vw, 2rem)`，lh **1**，ls **−0.02em**      | 叠字水印小号（28–32px，标签/评论标题的约 1.6–2 倍）            |
+| Display     | `--text-display`     | `clamp(2rem, 1.75rem + 1.25vw, 2.625rem)`，lh **1.1**，ls **−0.02em**   | 首屏身份名（32–42px）                  |
+| PageHeading | `--text-pageheading` | `clamp(1.75rem, 1.6rem + 0.75vw, 2.125rem)`，lh **1.3**，ls **−0.02em** | 内页页头（28–34px）                    |
+| Headline    | `--text-headline`    | `clamp(1.5rem, 1.375rem + 0.6vw, 1.75rem)`，lh **1.3**，ls **−0.02em**  | 文章详情 h1（24–28px）                 |
+| Title       | `--text-title`       | `clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem)`，lh **1.3**，ls **−0.02em**   | 日记详情 h1、卡片标题（20–24px）       |
+| RowTitle    | `--text-rowtitle`    | 1.125rem（固定 18px）/ lh **1.3** / 无字距                            | 文章行、日记条目标题                   |
+| H2          | `--text-h2`          | 1.375rem / lh **1.3** / ls **−0.02em**                                 | 节标题、索引左轨标签                   |
+| H3          | `--text-h3`          | 1rem / lh **1.5** / 无字距                                             | 卡片标题、正文三级标题                 |
+| Body        | `--text-body`        | 0.9375rem / lh **1.7** / 无字距                                        | `.prose` 阅读正文（15px）              |
+| Lead        | `--text-lead`        | 1rem / lh **1.7** / 无字距                                             | 导语、摘要（16px）                     |
+| Small       | `--text-small`       | 0.8125rem / lh **1.5** / 无字距                                        | 说明文、按钮、筛选（13px）             |
+| Caption     | `--text-caption`     | 0.75rem / lh **1.5** / 无字距                                          | 图注、注释、表头（12px）               |
+| Meta        | `--text-meta`        | 0.75rem / lh **1.5** / 无字距                                          | 日期、阅读数、kicker（12px）           |
+| Code        | `--text-code`        | 0.8125rem / lh **1.5** / 无字距                                        | 行内与代码块（13px）                   |
 
 ### 5.1 字号角色 → 实际消费者
 
@@ -274,8 +289,6 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | `--text-caption`                                  | 图注、表头、页脚第二行                                                   |
 | `--text-meta`                                     | 日期、阅读数、kicker、页脚信息                                           |
 | `--text-code`                                     | 行内代码、kbd、代码块（正文 / 行号 / 文件名 / 语言标识）                 |
-| `--text-backdrop`                                 | `PageHeader` / `IndexPageHeader` 的 h1 叠字水印（`.backdrop-title`）     |
-| `--text-watermark`                                | `.section-label` 区块标签、`comments__title` 评论标题的叠字水印          |
 
 ### 5.2 字体栈与排版规则
 
@@ -754,7 +767,7 @@ tests/self-hosted-fonts.test.ts                       ← 字体资源 / 许可 
 
 ### 14.2 字号角色与衬线一致性
 
-- 字号角色映射见 §5.1：**15 个 Token**各自有明确语义，**同一 px 不代表同一语义**（`--text-h3` 与 `--text-lead` 都是 1.125rem，前者是层级、后者是语气）；其中 `--text-backdrop` / `--text-watermark` 是叠字水印装饰层，刻意大于被衬托的中文标题、不进正文比例尺。**A**（`tests/design-doc-sync.test.ts` 校验映射表里的 Token 真实存在）。
+- 字号角色映射见 §5.1：**13 个 Token**各自有明确语义，**同一 px 不代表同一语义**（`--text-h3` 与 `--text-lead` 都是 1.125rem，前者是层级、后者是语气）；旧有的叠字水印装饰层已整体移除，不再有大于正文标题的装饰字号。**A**（`tests/design-doc-sync.test.ts` 校验映射表里的 Token 真实存在）。
 - **标题字号与行高的配对（A）**：四个标题档位（display / pageheading / headline / title）现在都用「一个工具类同时给出 font-size + line-height + letter-spacing」的方式消费，组件层不再出现标题上的 `leading-[...]` 任意值覆盖，也不再出现 `text-[calc(var(--text-display)*0.78)]` 这类自算字号。原实现的四处覆盖（首页 h1 `leading-[1.2]`、文章 h1 `0.78/0.82 + 1.25/1.2`、PageHeader `1.24`、日记 h1 `1.28`）已分别并入 Token。
 - 新增 `--text-pageheading` 与 `--text-headline` 的判断依据见 §5：原实现用 `display × 0.78/0.82/0.92` 三个系数表达「内页页头」与「文章标题」两个语义，但系数不是语义、`calc` 出来的行高也无处可查，且 640px 断点换系数时产生 11.7px 台阶。新增后的值与原终值逐一实测对齐，因此首屏观感不变。
 - 特殊排版用法现状（**A**，已重新盘点）：文章行标题已改用 `--text-rowtitle`；归档 32px 年月与标签页动态字号在后续重构中已不存在。**仍保留的 6 处字面量字号**全部登记在 `tests/typography-contract.test.ts` 的 `ALLOWED_LITERAL_SIZES`（带理由）：40px 日记日号、28px 归档年份、17px 页头描述、17px 空态说明、18px 搜索输入、15px 搜索占位。新增第 7 处会让测试失败，删除实现则对应白名单条目失效——两个方向都拦。

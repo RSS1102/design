@@ -26,7 +26,6 @@ export default async function ProjectsPage() {
     <Container>
       <PageHeader
         title={t(locale, 'projects.heading')}
-        en="Works"
         meta={
           <p className="meta">{tf(locale, 'projects.count', { count: result.items.length })}</p>
         }

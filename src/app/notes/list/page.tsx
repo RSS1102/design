@@ -86,7 +86,6 @@ export default async function NotesListPage({ searchParams }: NotesListPageProps
     <Container>
       <IndexPageHeader
         title={topic ? topic.name : t(locale, 'diaries.heading')}
-        en="Notes"
         meta={
           result ? (
             <p className="meta">

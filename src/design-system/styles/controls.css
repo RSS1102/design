@@ -8,6 +8,7 @@
  *
  * 按钮三种外观，一种尺寸修饰：
  *   .folio-btn--primary    墨色实底：表单提交、确认（每个窗口最多一个）
+ *   .folio-btn--accent     主题色实底：错误页等「页面上只有这一个行动点」的场景
  *   .folio-btn--secondary  描边：并列的普通操作、首页「更多」入口
  *   .folio-btn--ghost      无边框：工具栏、排序切换等低权重操作
  *   .folio-btn--sm         紧凑尺寸（行内、筛选条）
@@ -62,6 +63,19 @@
   background: var(--accent-strong);
 }
 
+/* 主题色实底：错误页「重试」这类页面上唯一的行动点。报错界面本身就重，
+   再压一层墨黑只会更沉；用 accent-strong 保住 4.5:1 文字对比，形状仍是药丸。 */
+.folio-btn--accent {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--surface);
+}
+
+.folio-btn--accent:hover:not(:disabled) {
+  border-color: var(--accent-active);
+  background: var(--accent-active);
+}
+
 .folio-btn--secondary {
   border-color: var(--edge-strong);
   background: transparent;
@@ -94,6 +108,43 @@
   min-height: 1.875rem;
   padding: 0.25rem 0.75rem;
   font-size: var(--text-caption);
+}
+
+/* ── 文字链接交互：编辑式生长下划线 ─────────────────────────────
+ * 「阅读语境中的可交互文字链接」专用（0.8 定案，判据三问：是内容的一部分吗？
+ * 用户在探索信息吗？文字本身就是主要交互对象吗？——三问全「是」才用）。
+ * 现有消费者：正文 markdown 链接（.prose a.md-link，语义类由 renderer 赋予）、
+ * 文章 tag、版权 CC 链接。RSS / 友链站点名等「功能入口」不走这里——它们是
+ * 操作，不是内容延伸，保持组件自己的变色反馈。
+ *
+ * 双层背景线：底层 1px 结构灰细线常显，上层 2px 主题色粗线 hover / focus
+ * 从左向右生长（胶囊圆角由径向渐变画：垂直半径 100px 保证直条硬边，
+ * 两端 ~0.8% 淡出当圆角端；背景层逐行平铺，多行链接不受影响）。
+ * 线的位置（1.28em）是视觉参数不是常量：换字号载体时允许微调。
+ * 文字色不在本类管——调用方自己定色（正文 --accent-strong、tag --text-secondary
+ * hover 提亮），只借「线」这一层。
+ *
+ * reduced-motion：走 motion.css 的全局 transition-duration: 0ms 降级。
+ */
+.link-grow {
+  background-image:
+    linear-gradient(var(--edge-strong), var(--edge-strong)),
+    radial-gradient(50% 100px at 50% 50%, var(--accent-strong) 99.2%, transparent);
+  background-repeat: no-repeat, no-repeat;
+  background-size:
+    100% 1px,
+    0% 2px;
+  background-position:
+    0 1.28em,
+    0 1.28em;
+  transition: background-size var(--duration-fast) var(--ease-out-soft);
+}
+
+.link-grow:hover,
+.link-grow:focus-visible {
+  background-size:
+    100% 1px,
+    100% 2px;
 }
 
 /* ── 输入框 ─────────────────────────────────────────────────────── */
@@ -212,13 +263,12 @@
   color: var(--text-secondary);
 }
 
+/* 手机上面板已改成贴底托盘（见 reading.css 的窄屏块），所以顶部不再需要
+   让开安全区；底部反过来要给手势条留出空间。 */
 @media (width < 40rem) {
-  .folio-dialog__head {
-    padding-top: max(1.25rem, env(safe-area-inset-top));
-  }
-
   .folio-dialog__body {
     padding-inline: var(--spacing-gutter);
+    padding-bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
   }
 }
 

@@ -45,7 +45,9 @@ export async function SiteFooter({ identity }: { identity: SiteIdentity | null }
   return (
     <footer
       className={cn(
-        'site-footer rounded-rule-top mt-[var(--spacing-section)] border-t border-[var(--edge)]',
+        // 顶距走 globals.css 里 `.site-footer` 的响应式 margin-top
+        // （≥lg 80px / <lg 48px），这里不再叠一份写死的 mt-*。
+        'site-footer rounded-rule-top border-t border-[var(--edge)]',
         linkSections.length > 0 && 'site-footer--has-nav',
       )}
     >

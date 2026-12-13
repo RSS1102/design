@@ -14,6 +14,7 @@
   background: var(--accent-wash);
   color: var(--text-primary);
   text-decoration: none;
+  /* 徽章形态自带底色边界；markdown 也不给它挂 .md-link，无需再豁免背景线 */
   transition:
     background-color var(--duration-fast) var(--ease-out-soft),
     color var(--duration-fast) var(--ease-out-soft);
@@ -29,7 +30,7 @@
   content: 'GH';
   margin-right: 0.34em;
   font-family: var(--font-sans);
-  font-size: 0.75em;
+  font-size: 0.8em;
   font-weight: 600;
   letter-spacing: var(--tracking-wide);
   color: var(--text-secondary);

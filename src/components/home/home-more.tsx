@@ -1,79 +1,72 @@
 'use client'
 
-import { cn } from '@/lib/utils/cn'
-import { useRef, useState } from 'react'
 import Link from 'next/link'
-import type { ThemeHomepageMoreItem, ThemeSocialIcon } from '@/core/config/theme'
+import { useRef, useState } from 'react'
 import { SocialIcon } from '@/components/ui/social-icon'
 import { SubscribeModal } from '@/components/ui/subscribe-modal'
+import type { ThemeHomepageMoreItem } from '@/core/config/theme'
 import type { SubscribeOptions } from '@/features/interactions'
 import { useLocale } from '@/lib/i18n/client'
 import { t } from '@/lib/i18n/dictionary'
 import { notify } from '@/lib/notifications/store'
+import { cn } from '@/lib/utils/cn'
 
 interface HomeMoreProps {
+  /** 主题配置里的自定义入口（站内路径或外部地址）；没有就只渲染两个内置入口 */
   items: ThemeHomepageMoreItem[]
+  /** 交互模块开关；关掉时两个内置入口不渲染，只剩自定义链接 */
+  interactionsEnabled: boolean
   /** 站点总「喜欢」数；null = 后端没给，界面上不显示计数 */
   siteLikeCount: number | null
-  /** 订阅选项；null = 首页不需要订阅入口或交互模块已关闭 */
+  /** 订阅选项；null = 交互模块已关闭 */
   subscribeOptions: SubscribeOptions | null
 }
 
 /**
- * 首页「更多」快捷入口行
+ * 首页最底部那排入口
  *
- * 三种入口类型：
- *   - `like`：喜欢本站（core 的 `POST /like_this`，按 IP 一天一次）
- *   - `subscribe`：打开公有订阅弹窗（邮件 + RSS + 频道 + 浏览器通知）
- *   - `link`：自定义链接，站内路径用客户端路由、外部地址新标签打开
+ * 「点赞」和「订阅」是**组件内置的固定两个入口**，对齐 Shiro 的 Windsock
+ * （`apps/web/src/app/[locale]/(home)/components/Windsock.tsx` 里两个按钮
+ * 直接写死在页面底部）：它们不吃 `homepage.more` 配置，写什么、写不写
+ * `items` 都不会让它们消失或换位。
  *
- * 图标支持 CSS / builtin 两套体系，与社交图标同源；
- * 图标字体样式表由根布局的 SocialIconStylesheets 统一加载，这里不重复引入。
+ * `items` 只负责排在它们后面的自定义链接。按钮外壳沿用 `.folio-btn` 组件族，
+ * 只负责排布，不改按钮本身的样式。
  */
-export function HomeMore({ items, siteLikeCount, subscribeOptions }: HomeMoreProps) {
+export function HomeMore({
+  items,
+  interactionsEnabled,
+  siteLikeCount,
+  subscribeOptions,
+}: HomeMoreProps) {
   return (
     <div className="home-more" role="group">
-      {items.map((item, index) => (
-        <MoreEntry
-          key={`${item.type}-${index}`}
-          item={item}
-          siteLikeCount={siteLikeCount}
-          subscribeOptions={subscribeOptions}
-        />
+      {interactionsEnabled ? (
+        <>
+          <LikeEntry initialCount={siteLikeCount} />
+          <SubscribeEntry subscribeOptions={subscribeOptions} />
+        </>
+      ) : null}
+      {items.map((item) => (
+        <LinkEntry key={`${item.title}-${item.url}`} item={item} />
       ))}
     </div>
   )
 }
 
-function MoreEntry({
-  item,
-  siteLikeCount,
-  subscribeOptions,
-}: {
-  item: ThemeHomepageMoreItem
-  siteLikeCount: number | null
-  subscribeOptions: SubscribeOptions | null
-}) {
-  if (item.type === 'like') {
-    return <LikeEntry item={item} initialCount={siteLikeCount} />
-  }
-
-  if (item.type === 'subscribe') {
-    return <SubscribeEntry item={item} subscribeOptions={subscribeOptions} />
-  }
-
-  if (!item.url) return null
-
-  // 站内路径走客户端路由；外部地址才新开标签
+/** 自定义链接：站内路径走客户端路由，外部地址新标签打开 */
+function LinkEntry({ item }: { item: ThemeHomepageMoreItem }) {
   const internal = item.url.startsWith('/') && !item.url.startsWith('//')
+  const style = item.color ? { color: item.color } : undefined
+
   if (internal) {
     return (
       <Link
         href={item.url}
-        style={item.color ? { color: item.color } : undefined}
+        style={style}
         className="folio-btn folio-btn--secondary home-more__entry"
       >
-        <MoreIcon icon={item.icon} fallback={<LinkIcon />} />
+        <MoreIcon item={item} />
         <span>{item.title}</span>
       </Link>
     )
@@ -84,10 +77,10 @@ function MoreEntry({
       href={item.url}
       target="_blank"
       rel="noreferrer noopener"
-      style={item.color ? { color: item.color } : undefined}
+      style={style}
       className="folio-btn folio-btn--secondary home-more__entry"
     >
-      <MoreIcon icon={item.icon} fallback={<LinkIcon />} />
+      <MoreIcon item={item} />
       <span>{item.title}</span>
     </a>
   )
@@ -99,13 +92,8 @@ function MoreEntry({
  * 点击打开公有的 SubscribeModal 弹窗，合并了邮件表单、RSS、频道和浏览器通知
  * 四种渠道。不再自己管 popover 面板——弹窗内部处理所有订阅交互。
  */
-function SubscribeEntry({
-  item,
-  subscribeOptions,
-}: {
-  item: ThemeHomepageMoreItem
-  subscribeOptions: SubscribeOptions | null
-}) {
+function SubscribeEntry({ subscribeOptions }: { subscribeOptions: SubscribeOptions | null }) {
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -115,11 +103,10 @@ function SubscribeEntry({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        style={item.color ? { color: item.color } : undefined}
         className="folio-btn folio-btn--secondary home-more__entry"
       >
-        <MoreIcon icon={item.icon} fallback={<RssIcon />} />
-        <span>{item.title}</span>
+        <i className={cn('size-[0.95rem]', 'i-mingcute-rss-line')} />
+        <span>{t(locale, 'home.moreSubscribe')}</span>
       </button>
 
       <SubscribeModal
@@ -141,13 +128,7 @@ type LikeState = 'idle' | 'pending' | 'done'
  * 服务端路由把这个 400 归一成 `already`：那是**成功过的状态**，
  * 不该弹红色报错，所以这里同样落到「已喜欢」。
  */
-function LikeEntry({
-  item,
-  initialCount,
-}: {
-  item: ThemeHomepageMoreItem
-  initialCount: number | null
-}) {
+function LikeEntry({ initialCount }: { initialCount: number | null }) {
   const locale = useLocale()
   const [state, setState] = useState<LikeState>('idle')
   const [count, setCount] = useState<number | null>(initialCount)
@@ -189,11 +170,15 @@ function LikeEntry({
       onClick={handleLike}
       disabled={state === 'pending'}
       aria-pressed={state === 'done'}
-      style={item.color ? { color: item.color } : undefined}
       className="folio-btn folio-btn--secondary home-more__entry"
     >
-      <MoreIcon icon={item.icon} fallback={<HeartIcon filled={state === 'done'} />} />
-      <span>{state === 'done' ? t(locale, 'home.moreLiked') : item.title}</span>
+      <i
+        className={cn(
+          'size-[0.95rem]',
+          state === 'done' ? 'i-mingcute-heart-fill' : 'i-mingcute-heart-line',
+        )}
+      />
+      <span>{state === 'done' ? t(locale, 'home.moreLiked') : t(locale, 'home.moreLike')}</span>
       {count !== null ? (
         <span className="home-more__count" aria-hidden="true">
           {count.toLocaleString('zh-CN')}
@@ -203,27 +188,7 @@ function LikeEntry({
   )
 }
 
-function MoreIcon({
-  icon,
-  fallback,
-}: {
-  icon: ThemeSocialIcon | null
-  fallback?: React.ReactNode
-}) {
-  if (!icon) return <>{fallback ?? null}</>
-  return <SocialIcon icon={icon} className="size-[0.95rem]" />
-}
-
-function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <i className={cn('size-[0.95rem]', filled ? 'i-mingcute-heart-fill' : 'i-mingcute-heart-line')} />
-  )
-}
-
-function RssIcon() {
-  return <i className={cn('size-[0.95rem]', 'i-mingcute-rss-line')} />
-}
-
-function LinkIcon() {
-  return <i className={cn('size-[0.95rem]', 'i-mingcute-link-line')} />
+function MoreIcon({ item }: { item: ThemeHomepageMoreItem }) {
+  if (!item.icon) return <i className={cn('size-[0.95rem]', 'i-mingcute-link-line')} />
+  return <SocialIcon icon={item.icon} className="size-[0.95rem]" />
 }

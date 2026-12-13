@@ -1,8 +1,19 @@
 'use client'
 
-import { useId, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
+import { iconClass } from '@/components/ui/icons'
+import { KAOMOJI } from '../kaomoji-list'
+import { CommentEmojiPicker } from './emoji-picker'
 import { commentFailureMessage, type CommentFailureReason } from '../errors'
 import { COMMENT_LIMITS, validateCommentDraft, type CommentField } from '../validation'
 
@@ -103,10 +114,53 @@ export function CommentComposer({
   const [pending, setPending] = useState(false)
   const [invalidField, setInvalidField] = useState<CommentField | null>(null)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [picker, setPicker] = useState<'emoji' | 'kaomoji' | null>(null)
   const messageId = useId()
   const whisperHintId = useId()
   const compact = variant === 'reply'
-  const hasText = text.trim().length > 0
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  /** 把选中的表情插到光标处（没有光标信息时追加到末尾），插入后焦点回 textarea */
+  const insertAtCursor = useCallback(
+    (snippet: string) => {
+      const textarea = textareaRef.current
+      if (!textarea) {
+        setText((current) => current + snippet)
+        return
+      }
+      const { selectionStart, selectionEnd } = textarea
+      const next = text.slice(0, selectionStart) + snippet + text.slice(selectionEnd)
+      setText(next)
+      setPicker(null)
+      // 状态更新后再定位光标，避免被受控渲染冲掉
+      requestAnimationFrame(() => {
+        const caret = selectionStart + snippet.length
+        textarea.focus()
+        textarea.setSelectionRange(caret, caret)
+      })
+    },
+    [text],
+  )
+
+  // 浮层打开时：Esc 关闭、点浮层外部关闭
+  useEffect(() => {
+    if (!picker) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPicker(null)
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setPicker(null)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [picker])
 
   function remember(next: Draft) {
     try {
@@ -213,6 +267,7 @@ export function CommentComposer({
             maxLength={COMMENT_LIMITS.author}
             required
             autoComplete="nickname"
+            title={t(locale, 'comments.fieldRequiredHint')}
             aria-invalid={invalidField === 'author' || undefined}
             aria-describedby={invalidField === 'author' ? messageId : undefined}
             className="comment-composer__input"
@@ -229,6 +284,7 @@ export function CommentComposer({
             maxLength={COMMENT_LIMITS.mail}
             required
             autoComplete="email"
+            title={t(locale, 'comments.fieldRequiredHint')}
             aria-invalid={invalidField === 'mail' || undefined}
             aria-describedby={invalidField === 'mail' ? messageId : undefined}
             className="comment-composer__input"
@@ -243,6 +299,7 @@ export function CommentComposer({
             maxLength={COMMENT_LIMITS.url}
             placeholder="https://"
             inputMode="url"
+            title={t(locale, 'comments.urlHint')}
             aria-invalid={invalidField === 'url' || undefined}
             aria-describedby={invalidField === 'url' ? messageId : undefined}
             className="comment-composer__input"
@@ -250,74 +307,133 @@ export function CommentComposer({
         </label>
       </div>
 
-      <label className="comment-composer__field comment-composer__field--wide">
-        <span className="sr-only">{t(locale, 'comments.body')}</span>
-        <textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={
-            parentId && replyTo
-              ? tf(locale, 'comments.replyPlaceholder', { name: replyTo })
-              : t(locale, 'comments.writePlaceholder')
-          }
-          maxLength={COMMENT_LIMITS.text}
-          required
-          rows={compact ? 3 : 4}
-          autoFocus={compact}
-          aria-invalid={invalidField === 'text' || undefined}
-          aria-describedby={invalidField === 'text' ? messageId : undefined}
-          className="comment-composer__textarea"
-        />
-      </label>
+      <div className="comment-composer__editor">
+        <label className="comment-composer__field comment-composer__field--wide">
+          <span className="sr-only">{t(locale, 'comments.body')}</span>
+          <textarea
+            ref={textareaRef}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder={
+              parentId && replyTo
+                ? tf(locale, 'comments.replyPlaceholder', { name: replyTo })
+                : t(locale, 'comments.writePlaceholder')
+            }
+            maxLength={COMMENT_LIMITS.text}
+            required
+            rows={compact ? 3 : 4}
+            autoFocus={compact}
+            aria-invalid={invalidField === 'text' || undefined}
+            aria-describedby={invalidField === 'text' ? messageId : undefined}
+            className="comment-composer__textarea"
+          />
+        </label>
 
-      {hasText ? (
-        <div className="comment-composer__foot">
+        {/* 常驻工具条（嵌在内容框底部，不封线）：左侧 Markdown 提示 + emoji/颜文字，右侧计数、悄悄话与发送 */}
+        <div className="comment-composer__toolbar">
+        <div className="comment-composer__toolbar-left">
+          {!compact ? (
+            <span className="comment-composer__markdown-hint">
+              {t(locale, 'comments.markdownHint')}
+            </span>
+          ) : null}
+
+          <span className="comment-composer__pickers" ref={pickerRef}>
+            <button
+              type="button"
+              aria-label={t(locale, 'comments.emojiPicker')}
+              aria-expanded={picker === 'emoji'}
+              onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}
+              className="comment-composer__picker-toggle"
+            >
+              <i className={iconClass('mood', 'size-[1.05rem]')} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={t(locale, 'comments.kaomojiPicker')}
+              aria-expanded={picker === 'kaomoji'}
+              onClick={() => setPicker(picker === 'kaomoji' ? null : 'kaomoji')}
+              className="comment-composer__picker-toggle comment-composer__picker-toggle--kaomoji"
+            >
+              <span aria-hidden="true">ᗜˬᗜ</span>
+            </button>
+
+            {picker === 'emoji' ? (
+              <div
+                role="dialog"
+                aria-label={t(locale, 'comments.emojiPicker')}
+                className="comment-composer__picker-panel comment-composer__picker-panel--emoji"
+              >
+                <CommentEmojiPicker
+                  onClose={() => setPicker(null)}
+                  onEmojiSelect={insertAtCursor}
+                />
+              </div>
+            ) : null}
+
+            {picker === 'kaomoji' ? (
+              <div
+                role="dialog"
+                aria-label={t(locale, 'comments.kaomojiPicker')}
+                className="comment-composer__picker-panel comment-composer__picker-panel--kaomoji"
+              >
+                <div className="comment-composer__picker-grid comment-composer__picker-grid--kaomoji">
+                  {KAOMOJI.map((kaomoji, index) => (
+                    <button
+                      // 原版数据里有重复条目，key 用下标
+                      key={`${index}-${kaomoji}`}
+                      type="button"
+                      aria-label={kaomoji}
+                      onClick={() => insertAtCursor(kaomoji)}
+                      className="comment-composer__picker-item"
+                    >
+                      {kaomoji}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </span>
+        </div>
+
+        <div className="comment-composer__toolbar-right">
           <span className="comment-composer__count">
             {text.length}/{COMMENT_LIMITS.text}
           </span>
 
-          <div className="comment-composer__actions">
-            <div className="comment-composer__whisper">
-              <label className="comment-composer__whisper-toggle">
-                <input
-                  type="checkbox"
-                  checked={isWhispers}
-                  onChange={(event) => setIsWhispers(event.target.checked)}
-                  className="comment-composer__whisper-check"
-                />
-                <span className="comment-composer__whisper-label">
-                  {t(locale, 'comments.whisper')}
-                </span>
-              </label>
-              <span className="comment-composer__whisper-help">
-                <button
-                  type="button"
-                  aria-label={t(locale, 'comments.whisperInfo')}
-                  aria-describedby={whisperHintId}
-                  className="comment-composer__whisper-info"
-                >
-                  <span aria-hidden="true">?</span>
-                </button>
-                <span
-                  id={whisperHintId}
-                  role="tooltip"
-                  className="comment-composer__whisper-tooltip"
-                >
-                  {t(locale, 'comments.whisperHint')}
-                </span>
+          <div className="comment-composer__whisper">
+            <label className="comment-composer__whisper-toggle">
+              <input
+                type="checkbox"
+                checked={isWhispers}
+                onChange={(event) => setIsWhispers(event.target.checked)}
+                aria-describedby={whisperHintId}
+                className="comment-composer__whisper-check"
+              />
+              <span className="comment-composer__whisper-label">
+                {t(locale, 'comments.whisper')}
               </span>
-            </div>
-
-            <button type="submit" disabled={pending} className="folio-btn folio-btn--primary">
-              {pending
-                ? t(locale, 'comments.submitting')
-                : parentId
-                  ? t(locale, 'comments.reply')
-                  : t(locale, 'comments.submit')}
-            </button>
+            </label>
+            <span id={whisperHintId} role="tooltip" className="comment-composer__whisper-tooltip">
+              {t(locale, 'comments.whisperHint')}
+            </span>
           </div>
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="folio-btn folio-btn--ghost folio-btn--sm comment-composer__submit"
+          >
+            {pending ? null : <i className={iconClass('send', 'size-[1em]')} aria-hidden="true" />}
+            {pending
+              ? t(locale, 'comments.submitting')
+              : parentId
+                ? t(locale, 'comments.reply')
+                : t(locale, 'comments.submit')}
+          </button>
         </div>
-      ) : null}
+      </div>
+      </div>
 
       {message ? (
         <span

@@ -40,11 +40,7 @@ export default function ErrorBoundary({
         {error.digest ? <p className="meta mt-2">digest: {error.digest}</p> : null}
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
-          <button
-            type="button"
-            onClick={reset}
-            className="folio-btn folio-btn--primary"
-          >
+          <button type="button" onClick={reset} className="folio-btn folio-btn--accent">
             {t(locale, 'action.retry')}
           </button>
           <Link href="/" className="link-quiet text-small">

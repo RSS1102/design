@@ -219,6 +219,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                       height={article.cover.height}
                       priority
                       className="aspect-[16/9] w-full"
+                      // 装饰型封面：挂了留一块纸色，不把破图图标和 alt 文字怼在标题上方
+                      fallback={<span aria-hidden="true" className="size-full" />}
                     />
                   </figure>
                   <div className="article-hero">{heading}</div>
@@ -269,7 +271,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                     <Link
                       key={tag}
                       href={`/tags/${encodeURIComponent(tag)}`}
-                      className="text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:text-[var(--accent-strong)]"
+                      className="link-grow text-[var(--text-secondary)] transition-colors duration-[var(--duration-fast)] hover:text-[var(--accent-strong)]"
                     >
                       {`#${tag}`}
                     </Link>

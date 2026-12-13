@@ -1615,76 +1615,6 @@ details[open] > .nav-group__summary .nav-group__chevron {
   color: var(--text-secondary);
 }
 
-/*
- * 中英叠字（Bilingual Overlay Typography）：
- * 淡色英文垫在底层、清晰的中文压在上方的装饰排版。
- * 比例纪律：英文取宿主中文的约 1.4–2 倍（Token 表里标了对照），垂直居中于
- * 中文行、水平与中文左缘光学对齐（−0.02em 补偿字形边距）——上下对称、
- * 左右同源，英文只做中文的「影子」，不与标题争重心。
- * 英文只做版面纹理，不承担阅读——词由调用方经 data-en 提供，伪元素取词渲染；
- * 命中替代文本语法的浏览器用 `content: attr(data-en) / ""` 把它标记为装饰，
- * 读屏不播报；老浏览器回退到普通 content（会多读一遍，属可接受的降级）。
- * 纯 CSS 实现，无 JS、无额外 DOM；尺寸与颜色走 Token，主题切换自动跟随。
- */
-.backdrop-title {
-  position: relative;
-}
-
-.backdrop-title::before {
-  content: attr(data-en);
-  position: absolute;
-  left: -0.02em;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: var(--z-backdrop);
-  font-family: var(--font-sans);
-  font-size: var(--text-backdrop);
-  font-weight: 600;
-  line-height: var(--text-backdrop--line-height);
-  letter-spacing: var(--tracking-tight);
-  white-space: nowrap;
-  color: var(--text-faint);
-  pointer-events: none;
-  user-select: none;
-}
-
-/* 小号场景：区块标签（14px）与评论标题（18px）垫 28–32px 的英文。
-   标签太矮，垂直居中会让英文大半被中文笔画盖住（"Writing" 只剩 "ing"），
-   改为上浮露头：英文底缘只压住标签顶部约四成，上半个字高完整露出。 */
-.backdrop-title--sm::before {
-  font-size: var(--text-watermark);
-  top: 0;
-  transform: translateY(-58%);
-}
-
-/* 无 kicker 的页头（叠字已接管页头身份）：同款上浮露头——中文压在英文
-   中下部、英文上半个字高完整露出，词可辨认，上方让出的 kicker 空间正好接住它。
-   有 kicker 的页头保持居中，英文上浮会撞进引导词。 */
-.backdrop-title--rise::before {
-  top: 0;
-  transform: translateY(-58%);
-}
-
-/* 右对齐的轨（首页日记区）：英文随中文贴右缘，不向左探出轨道。
-   `--end` 挂在区块标题容器（SectionHeading 的根节点）上，而 `::before` 在里层的
-   标签上，所以既要匹配同元素、也要匹配后代——只写 `.backdrop-title--end::before`
-   匹配不到任何东西，英文仍从中文左缘向右探出，和右对齐的中文错开。
-   同时只在 ≥lg 生效：窄屏轨道退化为单列、中文回到左对齐，英文若仍贴右缘就会
-   和中文分处两端。 */
-@media (width >= 80rem) {
-  .backdrop-title--end::before,
-  .backdrop-title--end .backdrop-title::before {
-    left: auto;
-    right: -0.02em;
-  }
-}
-
-@supports (content: 'x' / '') {
-  .backdrop-title::before {
-    content: attr(data-en) / '';
-  }
-}
-
 /* 链接悬停：下划线从细到实，不做位移动画 */
 .link-quiet {
   text-decoration: underline;
@@ -1722,6 +1652,15 @@ details[open] > .nav-group__summary .nav-group__chevron {
    钩子——直接改 border-top-color 不会影响那条线。 */
 .site-footer {
   --rounded-rule-color: var(--rule-strong);
+  /* 顶距与首页区块间距同一套节奏：≥lg 80px、<lg 收进 48px，
+     窄屏「最后一个区块 → 页脚」不再比区块之间多出一段断层。 */
+  margin-top: var(--spacing-section-sm);
+}
+
+@media (width >= 64rem) {
+  .site-footer {
+    margin-top: var(--spacing-section);
+  }
 }
 
 .site-footer__nav {

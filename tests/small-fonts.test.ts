@@ -66,11 +66,11 @@ describe('前置：单位解析', () => {
   })
 
   it('Token 取真实值；clamp 取下限（窄屏最保守）', () => {
-    expect(tokenFontSizePx('--text-caption')).toBe(13)
-    expect(tokenFontSizePx('--text-meta')).toBe(13)
-    expect(tokenFontSizePx('--text-body')).toBe(16)
-    // display 是 clamp(2.25rem, …, 3rem) → 取 2.25rem = 36
-    expect(tokenFontSizePx('--text-display')).toBe(36)
+    expect(tokenFontSizePx('--text-caption')).toBe(12)
+    expect(tokenFontSizePx('--text-meta')).toBe(12)
+    expect(tokenFontSizePx('--text-body')).toBe(15)
+    // display 是 clamp(2rem, …, 2.625rem) → 取 2rem = 32
+    expect(tokenFontSizePx('--text-display')).toBe(32)
   })
 
   it('inherit / unset 被识别为「跟随父级」，不是可疑值', () => {
@@ -142,19 +142,19 @@ describe('em 计算后小于 12px', () => {
     expect(hintRule).toBeDefined()
 
     const resolved = resolveRulePx(hintRule!, rules)
-    // 登记的祖先是脚注区 13px → 0.9em × 13 = 11.7px（小字号）
-    expect(resolved.px).toBeCloseTo(11.7, 3)
+    // 登记的祖先是脚注区 12px → 0.9em × 12 = 10.8px（小字号）
+    expect(resolved.px).toBeCloseTo(10.8, 3)
 
-    // 若换成正文 16px 作基准，同一条规则是 14.4px（达标）——
+    // 若换成正文 15px 作基准，同一条规则是 13.5px（达标）——
     // 说明「CSS 里写着 0.9em」本身回答不了「它是否小于 12px」
-    expect(Number((0.9 * 16).toFixed(3))).toBeCloseTo(14.4, 3)
+    expect(Number((0.9 * 15).toFixed(3))).toBeCloseTo(13.5, 3)
   })
 
-  it('嵌套场景：0.9em × 13px = 11.7px', () => {
+  it('嵌套场景：0.9em × 12px = 10.8px', () => {
     const hint = rules.find((r) => r.selector === '.prose .footnote-backref__hint')
     expect(hint).toBeDefined()
     const resolved = resolveRulePx(hint!, rules)
-    expect(resolved.px).toBeCloseTo(11.7, 3)
+    expect(resolved.px).toBeCloseTo(10.8, 3)
     expect(resolved.basis).toContain('.footnotes')
   })
 

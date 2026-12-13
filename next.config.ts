@@ -18,6 +18,11 @@ function localIPv4(): string[] {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // 视觉测量脚本会用独立端口再起几个 dev server 做 A/B 场景（有 / 无 Hero），
+  // 让它们把构建缓存写进 `.next-<name>`（必须在应用目录内，Next 不允许外置），
+  // 不与用户实例争抢 `.next`。目录名进 .gitignore。
+  // 不设置 `FOLIO_NEXT_DIST` 时行为与之前完全一致。
+  ...(process.env.FOLIO_NEXT_DIST ? { distDir: `.next-${process.env.FOLIO_NEXT_DIST}` } : {}),
   // 开发时用 127.0.0.1 或局域网 IP 打开也必须能跑客户端代码。
   //
   // Next 16 默认只把 `localhost` 当作可信 dev origin，其它主机名请求

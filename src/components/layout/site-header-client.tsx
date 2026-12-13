@@ -394,6 +394,11 @@ export function SiteHeaderClient({
                         width={40}
                         height={40}
                         className="nav-avatar__image"
+                        fallback={
+                          <span aria-hidden="true" className="nav-avatar__fallback">
+                            {siteName.trim().charAt(0) || '·'}
+                          </span>
+                        }
                       />
                     ) : (
                       <span aria-hidden="true" className="nav-avatar__fallback">

@@ -16,25 +16,83 @@ import { getLocale } from '@/lib/i18n/server'
  *
  * `variant` 只描述**骨架的形状**，不引入第二套视觉：
  *   - `rows`（默认）      标题 + 若干条「元信息 / 标题 / 摘要」行，服务列表页
+ *   - `rows-excerpt`      rows 的带摘要行版：标题（rowtitle）→ 摘要 → 元信息，
+ *                         与 `ArticleRow withExcerpt` 的真实行 1:1 对齐，
+ *                         服务 /tags/[tag]、/categories/[slug]
  *   - `timeline`          同样内容，但左侧留出 3.75rem 时间列，服务日记列表
- *     的形状与真实列表一致，避免骨架→内容的宽度跳变
+ *   - `timeline-years`    timeline 加年份分组线：每年一条横贯版心的年份线，
+ *                         线下挂天分组（左轨日期 + 标题 + 摘要），
+ *                         服务 /notes/series/[slug] 的年份分节结构
+ *                         （/notes/list 沿用 `timeline`，本轮不动）
  */
 interface PageLoadingProps {
-  variant?: 'rows' | 'timeline'
+  variant?: 'rows' | 'rows-excerpt' | 'timeline' | 'timeline-years'
   rows?: number
 }
 
+/** 年份分节里每组的条目数（一组 = 一天，放两篇日记足够读出层级） */
+const YEARS_GROUP_ROWS = 2
+
 export async function PageLoading({ variant = 'rows', rows = 4 }: PageLoadingProps) {
   const locale = await getLocale()
-  const timeline = variant === 'timeline'
+  const excerpt = variant === 'rows-excerpt'
+  const timeline = variant === 'timeline' || variant === 'timeline-years'
+  const byYear = variant === 'timeline-years'
+
+  const header = (
+    <>
+      <span className="sr-only">{t(locale, 'state.loading')}</span>
+      <div className="h-3 w-16 bg-[var(--surface-sunk)]" />
+      <div className="mt-5 h-9 w-2/3 bg-[var(--surface-sunk)]" />
+      <div className="mt-3 h-3 w-1/2 bg-[var(--surface-sunk)]" />
+    </>
+  )
+
+  if (byYear) {
+    return (
+      <Container>
+        <div className="animate-pulse pt-16 pb-8" aria-busy="true" aria-live="polite">
+          {header}
+          <div className="mt-12 flex flex-col">
+            {Array.from({ length: 2 }, (_, yearIndex) => (
+              /* 首年 mt-4、其后 --spacing-section，与真实分节一致 */
+              <section
+                key={yearIndex}
+                className={yearIndex === 0 ? 'mt-4' : 'mt-[var(--spacing-section)]'}
+              >
+                {/* 年份线横贯版心：年份 + 篇数两个锚点 */}
+                <div className="flex items-baseline justify-between border-b border-[var(--edge)] pb-3">
+                  <div className="h-5 w-14 bg-[var(--surface-sunk)]" />
+                  <div className="h-3 w-10 bg-[var(--surface-sunk)]" />
+                </div>
+                {/* 年内的天分组：mt-12 起，组间 gap-12，左轨 3.75rem */}
+                <div className="mt-12 flex flex-col gap-12">
+                  {Array.from({ length: YEARS_GROUP_ROWS }, (_, groupIndex) => (
+                    <div
+                      key={groupIndex}
+                      className="grid gap-2 sm:grid-cols-[3.75rem_1fr] sm:gap-5"
+                    >
+                      <div className="h-2.5 w-14 bg-[var(--surface-sunk)]" />
+                      <div className="space-y-3">
+                        <div className="h-2.5 w-20 bg-[var(--surface-sunk)]" />
+                        <div className="h-5 w-3/4 bg-[var(--surface-sunk)]" />
+                        <div className="h-3 w-full max-w-[36rem] bg-[var(--surface-sunk)]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </Container>
+    )
+  }
 
   return (
     <Container>
       <div className="animate-pulse pt-16 pb-8" aria-busy="true" aria-live="polite">
-        <span className="sr-only">{t(locale, 'state.loading')}</span>
-        <div className="h-3 w-16 bg-[var(--surface-sunk)]" />
-        <div className="mt-5 h-9 w-2/3 bg-[var(--surface-sunk)]" />
-        <div className="mt-3 h-3 w-1/2 bg-[var(--surface-sunk)]" />
+        {header}
         <div className="rounded-rule-top mt-12 space-y-6 border-t border-dashed border-[var(--edge)] pt-8">
           {Array.from({ length: rows }, (_, index) => (
             <div
@@ -43,9 +101,19 @@ export async function PageLoading({ variant = 'rows', rows = 4 }: PageLoadingPro
             >
               {timeline ? <div className="h-2.5 w-14 bg-[var(--surface-sunk)]" /> : null}
               <div className="space-y-3">
-                <div className="h-2.5 w-20 bg-[var(--surface-sunk)]" />
-                <div className="h-5 w-3/4 bg-[var(--surface-sunk)]" />
-                <div className="h-3 w-full max-w-[36rem] bg-[var(--surface-sunk)]" />
+                {excerpt ? (
+                  <>
+                    <div className="h-5 w-3/4 bg-[var(--surface-sunk)]" />
+                    <div className="h-3 w-full max-w-[36rem] bg-[var(--surface-sunk)]" />
+                    <div className="h-2.5 w-40 bg-[var(--surface-sunk)]" />
+                  </>
+                ) : (
+                  <>
+                    <div className="h-2.5 w-20 bg-[var(--surface-sunk)]" />
+                    <div className="h-5 w-3/4 bg-[var(--surface-sunk)]" />
+                    <div className="h-3 w-full max-w-[36rem] bg-[var(--surface-sunk)]" />
+                  </>
+                )}
               </div>
             </div>
           ))}

@@ -22,9 +22,8 @@ export const INDEX_GRID = `${INDEX_GRID_BASE} lg:grid-cols-[var(--rail-home)_min
  */
 export const INDEX_GRID_END = `${INDEX_GRID_BASE} lg:grid-cols-[minmax(0,1fr)_var(--rail-home)]`
 
-/** 区块分隔：section 留白 + 实线发丝 + stack 内边距（首页区块、日记分组共用） */
-export const INDEX_RULE =
-  'rounded-rule-top mt-[var(--spacing-section)] border-t border-[var(--edge)] pt-[var(--spacing-stack)]'
+/** 区块分隔：只用 section 上边距做留白分组，不再画发丝线（首页区块、日记分组共用） */
+export const INDEX_RULE = 'mt-[var(--spacing-section)]'
 
 /** 与内容列左缘对齐（≥lg 让出左轨 + 轨距）：分页、整段说明等不进左轨的块使用 */
 export const INDEX_CONTENT_OFFSET = 'lg:ml-[calc(var(--rail-home)+var(--gap-rail))]'
@@ -107,50 +106,29 @@ export function IndexRailLabel({ title, sub, id, dateTime }: IndexRailLabelProps
 }
 
 interface IndexPageHeaderProps {
-  /** 引导词（dash + 小字）。叠字水印接管页头身份后，列表页可不传——栅格自动补位 */
-  kicker?: string
   title: string
-  /** 叠字水印的英文词（Bilingual Overlay Typography）；不传则不渲染装饰层 */
-  en?: string
   description?: string | null
   meta?: ReactNode
   children?: ReactNode
 }
 
 /**
- * 索引页页头：kicker 落左轨，标题 / 导语 / 元信息 / 筛选落内容列。
+ * 索引页页头：标题 / 导语 / 元信息直接落在容器左缘。
  *
- * 与首页 Hero 的文字落在同一条内容列对齐线上；<lg 时 kicker 在标题上方，
- * 与通用 `PageHeader` 的移动端观感一致。
+ * 不带左轨栅格（INDEX_GRID）：那些页的分区标签自己排轨，页头再缩进
+ * 会让标题离开容器的对称线（2026-12-12 用户拍板：探索页标题靠左对齐对称线）。
+ * 需要 kicker 的页用通用 `PageHeader`，两件事不混。
  */
 export function IndexPageHeader({
-  kicker,
   title,
-  en,
   description,
   meta,
   children,
 }: IndexPageHeaderProps) {
   return (
-    <header className={cn(INDEX_GRID, 'pt-12 pb-12 sm:pt-16')}>
-      {kicker ? (
-        <p className="meta flex items-center gap-3 self-start lg:pt-4">
-          <span aria-hidden="true" className="h-px w-7 shrink-0 rounded-[var(--radius-full)] bg-[var(--accent-line)]" />
-          {kicker}
-        </p>
-      ) : null}
-      <div className={cn('min-w-0', !kicker && 'lg:col-start-2')}>
-        <h1
-          data-en={en}
-          className={cn(
-            'text-pageheading font-sans text-[var(--text-heading)]',
-            en && 'backdrop-title',
-            // 无 kicker 时英文上浮露头：kicker 让出的空间正好接住它（有 kicker 会撞）
-            en && !kicker && 'backdrop-title--rise',
-          )}
-        >
-          {title}
-        </h1>
+    <header className="pt-12 pb-12 sm:pt-16">
+      <div className="min-w-0">
+        <h1 className="text-pageheading font-sans text-[var(--text-heading)]">{title}</h1>
         {description ? (
           <p className="text-lead mt-3 max-w-[var(--measure-copy)] font-sans text-pretty text-[var(--text-secondary)]">
             {description}

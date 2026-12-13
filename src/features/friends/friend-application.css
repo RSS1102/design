@@ -61,7 +61,7 @@
   text-decoration-color: var(--accent-strong);
 }
 
-/* 头像动作：复制 / 下载两个轻量按钮，不摊开长 URL */
+/* 头像动作：下载为主、复制为辅，不摊开长 URL */
 .friend-application__avatar-actions {
   display: inline-flex;
   flex-wrap: wrap;
@@ -69,34 +69,39 @@
   gap: 0.5rem 0.75rem;
 }
 
+/* 下载头像：文字链接形态 */
 .friend-application__avatar-action {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: var(--radius-pill);
+  padding: 0;
+  border: none;
+  background: none;
   font-family: var(--font-sans);
-  font-size: var(--text-meta);
-  color: var(--text-heading);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--edge-strong);
+  text-underline-offset: 0.2em;
   cursor: pointer;
-  transition:
-    color var(--duration-fast) var(--ease-out-soft),
-    border-color var(--duration-fast) var(--ease-out-soft),
-    background-color var(--duration-fast) var(--ease-out-soft);
+  transition: color var(--duration-fast) var(--ease-out-soft);
 }
 
 .friend-application__avatar-action:hover {
-  border-color: var(--accent-strong);
-  background: var(--accent-wash);
   color: var(--accent-strong);
+  text-decoration-color: var(--accent-strong);
 }
 
-.friend-application__copy-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 0.75rem;
+/* 复制：纯图标按钮，无文字无底色，与下载链接同高。
+   静置色跟 --text-secondary（可读色纪律：组件层不许现场 color-mix，
+   图标退后一档靠 hover 提亮到 accent 表达，而不是靠更淡的底色）。 */
+button.friend-application__avatar-action {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+button.friend-application__avatar-action:hover {
+  color: var(--accent-strong);
+  text-decoration: none;
 }
 
 .friend-application__action {
@@ -119,9 +124,15 @@
   }
 }
 
+/* 公告：就是一段正文，没有纸面与边框；只用下边距与「交换友链」小标题分开 */
+.friend-application__announcement {
+  margin-bottom: 2rem;
+}
+
+/* 与订阅弹窗同一套表单流：统一 20px 间距（gap-5），不按字段大小拉开差别 */
 .friend-application__fields {
   display: grid;
-  gap: 0.75rem;
+  gap: 1.25rem;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -135,14 +146,18 @@
   color: var(--text-secondary);
 }
 
+/* 描述只有一个单行的高度：它是「一句话」，不是正文输入框。
+   高度与上面的 .folio-input 对齐（min-height 2.5rem = 输入框高度），
+   并且**禁止拖拽改大小** —— 一个能拖高变多行描述框会让这一列字段失去节奏。 */
 .friend-application__textarea {
-  min-height: 5rem;
-  resize: vertical;
+  min-height: 2.5rem;
+  resize: none;
 }
 
+/* 提交按钮落右下角，和订阅弹窗的 justify-end 一致 */
 .friend-application__submit-row {
   display: grid;
-  justify-items: start;
+  justify-items: end;
   gap: 0.75rem;
   margin-top: 1rem;
 }

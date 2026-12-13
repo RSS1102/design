@@ -40,8 +40,8 @@ describe('SubscribePanel 三种订阅方式', () => {
   it('邮件、RSS、频道同时存在时三块都在', () => {
     openModal({ channels: CHANNELS })
 
-    expect(screen.getByLabelText('邮箱地址')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'RSS 订阅' }).getAttribute('href')).toBe('/feed')
+    expect(screen.getByLabelText('留下你的邮箱哦 *')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '/feed' }).getAttribute('href')).toBe('/feed')
     expect(screen.getByRole('link', { name: /Telegram 频道/ }).getAttribute('href')).toBe(
       'https://t.me/folio_demo',
     )
@@ -56,16 +56,16 @@ describe('SubscribePanel 三种订阅方式', () => {
     expect(link.getAttribute('rel')).toContain('noreferrer')
   })
 
-  it('没有配置频道时不渲染频道区块，也不留空标题', () => {
+  it('没有配置频道时不渲染频道区块，RSS 链接仍在', () => {
     openModal()
     expect(screen.queryByText('频道')).toBeNull()
-    expect(screen.getByText('RSS')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '/feed' })).toBeTruthy()
   })
 
   it('邮件订阅不可用、只剩频道时，弹窗仍然打开且焦点在面板上', async () => {
     const dialog = openModal({ types: [], channels: CHANNELS })
 
-    expect(screen.queryByLabelText('邮箱地址')).toBeNull()
+    expect(screen.queryByLabelText('留下你的邮箱哦 *')).toBeNull()
     expect(screen.getByRole('link', { name: /Telegram 频道/ })).toBeTruthy()
     // 精确断言焦点落点，不用「只要在 dialog 里」的宽松写法
     await waitFor(() => expect(document.activeElement).toBe(dialog))
@@ -83,7 +83,7 @@ describe('SubscribePanel 邮件订阅', () => {
 
   it('邮箱输入保留原生 email 校验，同时关掉自动填充提示', () => {
     openModal()
-    const input = screen.getByLabelText('邮箱地址') as HTMLInputElement
+    const input = screen.getByLabelText('留下你的邮箱哦 *') as HTMLInputElement
 
     expect(input.type).toBe('email')
     expect(input.required).toBe(true)
@@ -101,7 +101,7 @@ describe('SubscribePanel 邮件订阅', () => {
     vi.stubGlobal('fetch', fetchSpy)
 
     openModal()
-    fireEvent.change(screen.getByLabelText('邮箱地址'), { target: { value: 'a@example.com' } })
+    fireEvent.change(screen.getByLabelText('留下你的邮箱哦 *'), { target: { value: 'a@example.com' } })
     fireEvent.click(screen.getByLabelText('新文章'))
     fireEvent.click(screen.getByLabelText('新日记'))
     fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement)
@@ -115,7 +115,7 @@ describe('SubscribePanel 邮件订阅', () => {
     vi.stubGlobal('fetch', fetchSpy)
 
     openModal()
-    fireEvent.change(screen.getByLabelText('邮箱地址'), { target: { value: 'a@example.com' } })
+    fireEvent.change(screen.getByLabelText('留下你的邮箱哦 *'), { target: { value: 'a@example.com' } })
     fireEvent.click(screen.getByLabelText('新日记'))
     fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement)
 
@@ -134,14 +134,14 @@ describe('SubscribePanel 邮件订阅', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 502 })))
 
     openModal()
-    fireEvent.change(screen.getByLabelText('邮箱地址'), { target: { value: 'a@example.com' } })
+    fireEvent.change(screen.getByLabelText('留下你的邮箱哦 *'), { target: { value: 'a@example.com' } })
     fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement)
 
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
       '订阅请求失败，请稍后再试。',
     )
-    expect((screen.getByLabelText('邮箱地址') as HTMLInputElement).disabled).toBe(false)
+    expect((screen.getByLabelText('留下你的邮箱哦 *') as HTMLInputElement).disabled).toBe(false)
   })
 })
 

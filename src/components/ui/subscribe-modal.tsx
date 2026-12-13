@@ -41,10 +41,9 @@ export interface SubscribeModalProps {
  * 基于 Dialog 原语，全站任何入口都可以触发——阅读侧栏、首页 More 行、
  * 未来的 Footer 或导航栏都只需要管 `open` 状态。
  *
- * 与旧 subscribe-panel 的能力差异：
- *   - 旧面板是 popover（不锁滚动、不遮背景），适合阅读时的轻触碰；
- *   - 本弹窗是模态（锁滚动、遮罩、焦点陷阱），适合「我要订阅」的明确意图。
- *   - 新增浏览器通知渠道（从 home-more 迁入）。
+ * 形态对齐 Shiro：居中弹窗、无暗色遮罩、不锁滚动，表单排布照搬
+ * Shiro SubscribeModal（统一 gap、text-sm、复选框 gap-10、按钮右下）。
+ * 相对 Shiro 多一个浏览器通知渠道（从 home-more 迁入），独占一行。
  */
 export function SubscribeModal({
   types,
@@ -55,47 +54,9 @@ export function SubscribeModal({
 }: SubscribeModalProps) {
   const locale = useLocale()
   const titleId = useId()
-
-  if (!open) return null
-
-  return (
-    <Dialog
-      labelledBy={titleId}
-      onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      size="sm"
-      className="subscribe-modal"
-    >
-      <DialogHeader
-        titleId={titleId}
-        title={t(locale, 'subscribe.heading')}
-        closeLabel={t(locale, 'subscribe.close')}
-        onClose={onClose}
-      />
-
-      {/* 内容区：唯一的滚动区 */}
-      <div className="folio-dialog__body subscribe-modal__body">
-        {/* ── 邮件订阅 ── */}
-        {types.length > 0 ? <EmailSection types={types} locale={locale} /> : null}
-
-        {/* ── 其余方式：RSS / 浏览器通知 / 外部频道，排成一行轻量的方式条 ── */}
-        <div className="subscribe-modal__methods">
-          <span className="subscribe-modal__methods-label">{t(locale, 'subscribe.methodsLabel')}</span>
-          <RssSection locale={locale} />
-          <NotifySection locale={locale} />
-          {channels.length > 0 ? <ChannelSection channels={channels} locale={locale} /> : null}
-        </div>
-      </div>
-    </Dialog>
-  )
-}
-
-/* ── 邮件表单 ───────────────────────────────────────────────────── */
-
-function EmailSection({ types, locale }: { types: SubscribeType[]; locale: Locale }) {
+  const formId = useId()
   const [status, setStatus] = useState<EmailStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
-  const formId = useId()
 
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
@@ -126,8 +87,6 @@ function EmailSection({ types, locale }: { types: SubscribeType[]; locale: Local
 
         setStatus('sent')
         setMessage(t(locale, 'subscribe.success'))
-        // 行内提示之外再弹一条 toast：弹窗可能被随手关掉，
-        // 通知要能脱离这个上下文存活
         notify({ level: 'success', title: t(locale, 'subscribe.successToast') })
         form.reset()
       } catch {
@@ -139,84 +98,119 @@ function EmailSection({ types, locale }: { types: SubscribeType[]; locale: Local
     [types, locale, status],
   )
 
-  return (
-    <section className="folio-dialog__section">
-      <p className="folio-dialog__label">{t(locale, 'subscribe.emailLabel')}</p>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor={`${formId}-email`} className="sr-only">
-          {t(locale, 'subscribe.emailPlaceholder')}
-        </label>
-        <input
-          id={`${formId}-email`}
-          name="email"
-          type="email"
-          required
-          autoComplete="off"
-          placeholder="name@example.com"
-          disabled={status === 'sent'}
-          className="folio-input mt-2"
-        />
+  if (!open) return null
 
-        <fieldset className="subscribe-modal__types">
-          <legend className="sr-only">{t(locale, 'subscribe.contentLabel')}</legend>
-          {types.map((type) => (
-            <label key={type} className="subscribe-modal__type-label">
+  return (
+    <Dialog
+      labelledBy={titleId}
+      onClose={onClose}
+      returnFocusRef={returnFocusRef}
+      size="sm"
+      variant="floating"
+      className="subscribe-modal"
+    >
+      <DialogHeader
+        titleId={titleId}
+        title={t(locale, 'subscribe.heading')}
+        closeLabel={t(locale, 'subscribe.close')}
+        onClose={onClose}
+      />
+
+      {/* 内容区：唯一的滚动区。排布照 Shiro 的 SubscribeModal——
+          统一 gap 的单列表单流，按钮落在末尾右下角 */}
+      <div className="folio-dialog__body subscribe-modal__body">
+        <form onSubmit={types.length > 0 ? handleSubmit : undefined} className="subscribe-modal__form">
+          {/* ── 欢迎语 ── */}
+          <p className="subscribe-modal__welcome">{t(locale, 'subscribe.welcome')}</p>
+
+          {/* ── 邮箱 ── */}
+          {types.length > 0 ? (
+            <>
+              <label htmlFor={`${formId}-email`} className="sr-only">
+                {t(locale, 'subscribe.emailPlaceholder')}
+              </label>
               <input
-                type="checkbox"
-                name={`type-${type}`}
-                defaultChecked
-                className="subscribe-modal__checkbox"
+                id={`${formId}-email`}
+                name="email"
+                type="email"
+                required
+                autoComplete="off"
+                placeholder={t(locale, 'subscribe.emailPlaceholder')}
+                disabled={status === 'sent'}
+                className="folio-input"
               />
-              {t(locale, TYPE_LABEL[type])}
-            </label>
-          ))}
-        </fieldset>
 
-        <button
-          type="submit"
-          disabled={status === 'submitting' || status === 'sent'}
-          className="folio-btn folio-btn--primary mt-3 w-full"
-        >
-          {status === 'submitting'
-            ? t(locale, 'subscribe.sending')
-            : status === 'sent'
-              ? t(locale, 'subscribe.sent')
-              : t(locale, 'subscribe.send')}
-        </button>
+              {/* ── 订阅内容复选框（Shiro: flex gap-10 / text-sm） ── */}
+              <fieldset className="subscribe-modal__types">
+                <legend className="sr-only">{t(locale, 'subscribe.contentLabel')}</legend>
+                {types.map((type) => (
+                  <label key={type} className="subscribe-modal__type-label">
+                    <input
+                      type="checkbox"
+                      name={`type-${type}`}
+                      defaultChecked
+                      className="subscribe-modal__checkbox"
+                    />
+                    {t(locale, TYPE_LABEL[type])}
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          ) : null}
 
-        {message ? (
-          <p
-            role={status === 'failed' ? 'alert' : 'status'}
-            className={cn(
-              'subscribe-modal__message',
-              status === 'failed' && 'subscribe-modal__message--error',
-            )}
-          >
-            {message}
+          {/* ── RSS 整句 ── */}
+          <p className="subscribe-modal__hint">
+            {t(locale, 'subscribe.rssHint')}{' '}
+            <Link
+              href="/feed"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="subscribe-modal__rss-link"
+            >
+              /feed
+            </Link>{' '}
+            {t(locale, 'subscribe.rssSuffix')}
           </p>
-        ) : null}
-      </form>
-    </section>
-  )
-}
 
-/* ── RSS ────────────────────────────────────────────────────────── */
+          {/* ── 浏览器通知（保留，独占一行） ── */}
+          <NotifySection locale={locale} />
 
-function RssSection({ locale }: { locale: Locale }) {
-  return (
-    <div className="subscribe-modal__method">
-      <span className="folio-dialog__label">{t(locale, 'subscribe.rssTitleShort')}</span>
-      <Link
-        href="/feed"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="subscribe-modal__rss-link"
-        aria-label={t(locale, 'subscribe.rssTitle')}
-      >
-        /feed
-        <span aria-hidden="true">↗</span>
-      </Link>
-    </div>
+          {/* ── 频道 ── */}
+          {channels.length > 0 ? <ChannelSection channels={channels} locale={locale} /> : null}
+
+          {/* ── 提交按钮：右下角 ── */}
+          {types.length > 0 ? (
+            <>
+              <div className="subscribe-modal__submit">
+                <button
+                  type="submit"
+                  disabled={status === 'submitting' || status === 'sent'}
+                  className="folio-btn folio-btn--primary"
+                >
+                  {status === 'submitting'
+                    ? t(locale, 'subscribe.sending')
+                    : status === 'sent'
+                      ? t(locale, 'subscribe.sent')
+                      : t(locale, 'subscribe.button')}
+                </button>
+              </div>
+
+              {message ? (
+                <p
+                  role={status === 'failed' ? 'alert' : 'status'}
+                  className={cn(
+                    'subscribe-modal__message',
+                    status === 'failed' && 'subscribe-modal__message--error',
+                  )}
+                >
+                  {message}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+        </form>
+      </div>
+    </Dialog>
   )
 }
 
@@ -261,7 +255,7 @@ function NotifySection({ locale }: { locale: Locale }) {
   const disabled = state === 'blocked' || state === 'unsupported'
 
   return (
-    <div className="subscribe-modal__method subscribe-modal__notify">
+    <div className="subscribe-modal__method">
       <span className="folio-dialog__label">{t(locale, 'subscribe.notifyTitleShort')}</span>
       <button
         type="button"
@@ -281,7 +275,7 @@ function NotifySection({ locale }: { locale: Locale }) {
 
 function ChannelSection({ channels, locale }: { channels: SubscribeChannel[]; locale: Locale }) {
   return (
-    <div className="subscribe-modal__method subscribe-modal__channels-method">
+    <div className="subscribe-modal__method">
       <span className="folio-dialog__label">{t(locale, 'subscribe.channelsTitleShort')}</span>
       <ul className="subscribe-modal__channels">
         {channels.map((channel) => (

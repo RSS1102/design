@@ -3,20 +3,16 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Dialog, DialogHeader } from '@/components/ui/dialog'
 import { iconClass } from '@/components/ui/icons'
-import type { FriendLinkApplicationInput, SiteIdentity } from '@/lib/api'
+import type { SiteIdentity } from '@/lib/api'
 import { useLocale } from '@/lib/i18n/client'
 import type { MessageKey } from '@/lib/i18n/dictionary'
 import { t } from '@/lib/i18n/dictionary'
 import type { FriendApplicationFailureReason } from './application-errors'
+import { FriendsAnnouncement } from './friends-announcement'
 
 type CapabilityState = 'loading' | 'open' | 'closed' | 'unknown'
 type FormState = 'idle' | 'submitting' | 'sent' | 'failed'
-type CopyState = 'idle' | 'copied' | 'failed'
 type AvatarCopyState = 'idle' | 'copied' | 'failed'
-type PublicFriendLinkData = Pick<
-  FriendLinkApplicationInput,
-  'author' | 'name' | 'url' | 'avatar' | 'description'
->
 
 const FAILURE_MESSAGE: Record<FriendApplicationFailureReason, MessageKey> = {
   invalid: 'friends.applyErrorInvalid',
@@ -60,37 +56,14 @@ function getSiteAvatar(identity: SiteIdentity | null): string | null {
   )
 }
 
-function toPublicFriendLinkData(identity: SiteIdentity | null): PublicFriendLinkData | null {
-  const avatar = getSiteAvatar(identity)
-  if (
-    !identity?.title ||
-    !identity.description ||
-    !identity.siteUrl ||
-    !avatar ||
-    !identity.owner.name
-  ) {
-    return null
-  }
-
-  if (
-    identity.title.length > 20 ||
-    identity.description.length > 50 ||
-    identity.owner.name.length > 20 ||
-    !isHttpsUrl(identity.siteUrl)
-  ) {
-    return null
-  }
-
-  return {
-    author: identity.owner.name,
-    name: identity.title,
-    url: identity.siteUrl,
-    avatar,
-    description: identity.description,
-  }
-}
-
-export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity | null }) {
+export function FriendApplication({
+  siteIdentity,
+  announcementHtml,
+}: {
+  siteIdentity: SiteIdentity | null
+  /** 已渲染好的公告 HTML；null 表示没有公告，不占位 */
+  announcementHtml?: string | null
+}) {
   const locale = useLocale()
   const headingId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -98,9 +71,7 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
   const [open, setOpen] = useState(false)
   const [formState, setFormState] = useState<FormState>('idle')
   const [message, setMessage] = useState<string | null>(null)
-  const [copyState, setCopyState] = useState<CopyState>('idle')
   const [avatarCopyState, setAvatarCopyState] = useState<AvatarCopyState>('idle')
-  const siteLinkData = toPublicFriendLinkData(siteIdentity)
   const siteAvatar = getSiteAvatar(siteIdentity)
 
   useEffect(() => {
@@ -140,17 +111,6 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
     setOpen(false)
     setFormState('idle')
     setMessage(null)
-  }
-
-  async function copySiteInfo() {
-    if (!siteLinkData) return
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API is unavailable')
-      await navigator.clipboard.writeText(JSON.stringify(siteLinkData, null, 2))
-      setCopyState('copied')
-    } catch {
-      setCopyState('failed')
-    }
   }
 
   /** 复制头像 URL：只复制链接本身，方便直接贴进友链配置 */
@@ -209,6 +169,8 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
 
   return (
     <section className="friend-application" aria-labelledby={headingId}>
+      {/* 公告落在虚线之下、「交换友链」小标题之上：先读公告，再看表单 */}
+      <FriendsAnnouncement html={announcementHtml ?? null} />
       <h2 id={headingId} className="text-h3 text-heading font-sans">
         {t(locale, 'friends.applyHeading')}
       </h2>
@@ -240,20 +202,12 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
               <dt>{t(locale, 'friends.siteDescriptionLabel')}</dt>
               <dd>{siteIdentity.description || t(locale, 'friends.siteInfoMissing')}</dd>
             </div>
-            {/* 头像不再直接摊开一串 URL：改成「复制或下载」一个动作 */}
+            {/* 头像不摊 URL：主操作是下载头像，复制按钮跟在其后（无底色） */}
             <div className="friend-application__detail">
               <dt>{t(locale, 'friends.siteIconLabel')}</dt>
               <dd>
                 {siteAvatar ? (
                   <span className="friend-application__avatar-actions">
-                    <button
-                      type="button"
-                      className="friend-application__avatar-action inline-flex items-center gap-1"
-                      onClick={() => copyAvatarUrl(siteAvatar)}
-                    >
-                      <i aria-hidden="true" className={iconClass('copy', 'size-[0.9em]')} />
-                      {t(locale, 'friends.siteIconAction')}
-                    </button>
                     <a
                       className="friend-application__avatar-action"
                       href={siteAvatar}
@@ -263,6 +217,18 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
                     >
                       {t(locale, 'friends.siteIconDownload')}
                     </a>
+                    <button
+                      type="button"
+                      className="friend-application__avatar-action inline-flex items-center"
+                      onClick={() => copyAvatarUrl(siteAvatar)}
+                    >
+                      <i
+                        aria-hidden="true"
+                        className={iconClass('copy', 'size-[0.9em]')}
+                      />
+                      {/* 无障碍名字不进视觉：纯图标按钮，屏幕阅读器仍可读 */}
+                      <span className="sr-only">{t(locale, 'friends.siteIconCopyAction')}</span>
+                    </button>
                     {avatarCopyState === 'copied' ? (
                       <span role="status" className="friend-application__status">
                         {t(locale, 'friends.siteIconCopied')}
@@ -289,37 +255,6 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
             {t(locale, 'friends.siteInfoUnavailable')}
           </p>
         )}
-        {siteIdentity ? (
-          <div className="friend-application__copy-row">
-            <button
-              type="button"
-              className="folio-btn folio-btn--ghost folio-btn--sm"
-              disabled={!siteLinkData}
-              onClick={copySiteInfo}
-            >
-              <i aria-hidden="true" className={iconClass('copy', 'size-[0.9em]')} />
-              {t(locale, 'friends.siteInfoCopy')}
-            </button>
-            {!siteLinkData ? (
-              <p role="status" className="friend-application__status">
-                {t(locale, 'friends.siteInfoIncomplete')}
-              </p>
-            ) : null}
-            {copyState === 'copied' ? (
-              <p role="status" className="friend-application__status">
-                {t(locale, 'friends.siteInfoCopied')}
-              </p>
-            ) : null}
-            {copyState === 'failed' ? (
-              <p
-                role="alert"
-                className="friend-application__message friend-application__message--error"
-              >
-                {t(locale, 'friends.siteInfoCopyFailed')}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
       <div className="friend-application__action">
@@ -342,7 +277,7 @@ export function FriendApplication({ siteIdentity }: { siteIdentity: SiteIdentity
           <button
             ref={triggerRef}
             type="button"
-            className="folio-btn folio-btn--secondary"
+            className="folio-btn folio-btn--accent"
             onClick={openForm}
           >
             {t(locale, 'friends.applyAction')}
@@ -383,14 +318,12 @@ function ApplicationDialog({
   returnFocusRef: RefObject<HTMLElement | null>
 }) {
   const titleId = useId()
-  const introId = useId()
   const sending = formState === 'submitting'
   const sent = formState === 'sent'
 
   return (
     <Dialog
       labelledBy={titleId}
-      describedBy={introId}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
       size="md"
@@ -398,8 +331,6 @@ function ApplicationDialog({
       <DialogHeader
         titleId={titleId}
         title={t(locale, 'friends.applyModalTitle')}
-        intro={t(locale, 'friends.applyModalIntro')}
-        introId={introId}
         closeLabel={t(locale, 'friends.applyClose')}
         onClose={onClose}
       />
@@ -477,7 +408,7 @@ function ApplicationDialog({
                 name="description"
                 required
                 maxLength={50}
-                rows={3}
+                rows={1}
                 className="folio-input friend-application__textarea"
               />
             </label>

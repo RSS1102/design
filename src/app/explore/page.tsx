@@ -77,8 +77,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
 
   return (
     <Container>
-      {/* 叠字水印（Explore）接管页头身份：kicker「探索」与标题同词，装饰线一并退场 */}
-      <IndexPageHeader title={t(locale, 'explore.heading')} en="Explore" />
+      <IndexPageHeader title={t(locale, 'explore.heading')} />
 
       <ExploreTabs
         active={active}

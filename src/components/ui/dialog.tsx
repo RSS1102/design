@@ -22,11 +22,14 @@ import { createPortal } from 'react-dom'
  * 契约：
  *   - 打开后焦点进入面板（`tabIndex=-1`），Tab / Shift+Tab 在面板内循环；
  *   - Esc、关闭按钮、点击遮罩都能关闭，关闭后焦点回到触发元素；
- *   - 打开期间锁定 `body` 滚动，并补偿滚动条宽度，避免背景横向跳动；
  *   - 面板是 flex 列，头部固定、内容区自己滚（由使用方给内容区加滚动样式）。
  *
- * 不做的：动画编排（交给 CSS 类）、`aria-hidden` 背景（`aria-modal` 已足够，
- * 全站只在这一处出现模态，没必要为此维护一棵 inert 树）。
+ * 两种形态：
+ *   - modal（默认）：居中 + ink 遮罩 + 锁 body 滚动，`aria-modal=true`；
+ *   - floating：居中浮层（Shiro 订阅那种），无遮罩、不锁滚动、非模态，
+ *     但仍保留焦点进入/归还与点外部关闭。订阅弹窗用它，其余窗口保持 modal。
+ *
+ * 不做的：动画编排（交给 CSS 类）、`aria-hidden` 背景。
  */
 
 const FOCUSABLE = [
@@ -50,6 +53,8 @@ export interface DialogProps {
   className?: string
   /** 点击遮罩是否关闭；默认 true */
   closeOnBackdrop?: boolean
+  /** 形态：modal=居中模态带遮罩（默认）；floating=居中浮层，无遮罩不锁滚动 */
+  variant?: 'modal' | 'floating'
   /**
    * 关闭后把焦点还给谁。
    * 不传就退回 `document.activeElement`——多数浏览器点按钮会聚焦它，
@@ -66,10 +71,12 @@ export function Dialog({
   size = 'md',
   className,
   closeOnBackdrop = true,
+  variant = 'modal',
   returnFocusRef,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const restoreRef = useRef<HTMLElement | null>(null)
+  const floating = variant === 'floating'
 
   useEffect(() => {
     const previous = document.activeElement
@@ -77,13 +84,16 @@ export function Dialog({
     // 在挂载时取一次：触发按钮在窗口打开期间不会消失，关闭时再读 ref 只是重复取值
     const preferred = returnFocusRef?.current ?? null
 
+    // floating 浮层不锁滚动：页面照样可以滚，隐藏 body 溢出反而会让浮层跳动
     const body = document.body
     const previousOverflow = body.style.overflow
     const previousPaddingRight = body.style.paddingRight
-    // 滚动条消失会让内容横向跳一下：按实际占位补回来
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth
-    body.style.overflow = 'hidden'
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`
+    if (!floating) {
+      // 滚动条消失会让内容横向跳一下：按实际占位补回来
+      const scrollbar = window.innerWidth - document.documentElement.clientWidth
+      body.style.overflow = 'hidden'
+      if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`
+    }
 
     panelRef.current?.focus({ preventScroll: true })
 
@@ -96,7 +106,7 @@ export function Dialog({
     }
     // returnFocusRef 是稳定的 ref 对象，行为只在挂载/卸载两侧发生
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [floating])
 
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -143,7 +153,7 @@ export function Dialog({
   if (typeof document === 'undefined') return null
 
   return createPortal(
-    <div className="folio-dialog">
+    <div className={['folio-dialog', floating && 'folio-dialog--floating'].filter(Boolean).join(' ')}>
       <div
         className="folio-dialog__backdrop"
         onMouseDown={(event) => {
@@ -154,7 +164,7 @@ export function Dialog({
         <div
           ref={panelRef}
           role="dialog"
-          aria-modal="true"
+          aria-modal={floating ? undefined : true}
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           tabIndex={-1}

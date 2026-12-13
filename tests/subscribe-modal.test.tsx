@@ -90,18 +90,20 @@ describe('SubscribeModal：显隐与语义', () => {
     render(<Harness />)
     expect(screen.queryByRole('dialog')).toBeNull()
     // 关闭态也不该渲染渠道/邮件表单，避免隐藏内容被读屏或 Tab 碰到
-    expect(screen.queryByPlaceholderText('name@example.com')).toBeNull()
+    expect(screen.queryByPlaceholderText('留下你的邮箱哦 *')).toBeNull()
   })
 
-  it('点击触发按钮后出现 dialog，并带 aria-modal 与可访问名称', () => {
+  it('点击触发按钮后出现居中浮层 dialog（非模态），带可访问名称', () => {
     render(<Harness />)
     openVia()
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    // Shiro 式浮层：无遮罩、不锁滚动，因此不是 aria-modal
+    expect(dialog.getAttribute('aria-modal')).toBeNull()
+    expect(dialog.closest('.folio-dialog')?.classList.contains('folio-dialog--floating')).toBe(true)
     // 名称来自标题，而不是 hardcode 的 aria-label
     expect(dialog.getAttribute('aria-labelledby')).toBe(screen.getByRole('heading').id)
-    expect(screen.getByRole('heading').textContent).toBe('订阅更新')
+    expect(screen.getByRole('heading').textContent).toBe('订阅')
   })
 
   it('点关闭按钮关闭，并把焦点还给触发按钮', async () => {
@@ -176,23 +178,26 @@ describe('SubscribeModal：焦点管理', () => {
 })
 
 describe('SubscribeModal：四种渠道', () => {
-  it('邮件可用 + 有频道时，四块齐全（方式条用短标签）', () => {
+  it('邮件可用 + 有频道时，Shiro 式单列表单流齐全', () => {
     render(<Harness channels={CHANNELS} />)
     openVia()
 
-    expect(screen.getByText('邮件')).toBeTruthy()
-    expect(screen.getByText('订阅方式')).toBeTruthy()
-    expect(screen.getByText('RSS')).toBeTruthy()
+    // 欢迎语 + 邮箱 + RSS 整句 + 通知 + 频道 + 右下订阅按钮
+    expect(screen.getByText(/欢迎订阅/)).toBeTruthy()
+    expect(screen.getByPlaceholderText('留下你的邮箱哦 *')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '/feed' })).toBeTruthy()
     expect(screen.getByText('通知')).toBeTruthy()
     expect(screen.getByText('频道')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '订阅' })).toBeTruthy()
   })
 
-  it('types 为空时不渲染邮件表单，其余三块仍在', () => {
+  it('types 为空时不渲染邮件表单，欢迎语与其余渠道仍在', () => {
     render(<Harness types={[]} channels={CHANNELS} />)
     openVia()
 
-    expect(screen.queryByPlaceholderText('name@example.com')).toBeNull()
-    expect(screen.getByText('RSS')).toBeTruthy()
+    expect(screen.queryByPlaceholderText('留下你的邮箱哦 *')).toBeNull()
+    expect(screen.getByText(/欢迎订阅/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: '/feed' })).toBeTruthy()
     expect(screen.getByText('通知')).toBeTruthy()
     expect(screen.getByText('频道')).toBeTruthy()
   })
@@ -204,20 +209,19 @@ describe('SubscribeModal：四种渠道', () => {
     expect(screen.queryByText('频道')).toBeNull()
   })
 
-  it('不再堆叠逐段说明文字（导语 / RSS 提示 / 频道备注都已砍掉）', () => {
+  it('RSS 提示是一句完整文案，不再是裸的短标签', () => {
     render(<Harness channels={CHANNELS} />)
     openVia()
 
-    expect(screen.queryByText('选一种跟得上更新的方式。')).toBeNull()
-    expect(screen.queryByText('用阅读器主动拉取，不需要留下邮箱。')).toBeNull()
-    expect(screen.queryByText('跳转到外部频道，站内不记录订阅状态。')).toBeNull()
+    expect(screen.getByText(/你也可以通过/)).toBeTruthy()
+    expect(screen.getByText(/订阅本站的 RSS 流/)).toBeTruthy()
   })
 
   it('RSS 是新窗口打开的外链，并带 rel 防护', () => {
     render(<Harness />)
     openVia()
 
-    const link = screen.getByRole('link', { name: 'RSS 订阅' })
+    const link = screen.getByRole('link', { name: '/feed' })
     expect(link.getAttribute('href')).toBe('/feed')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
@@ -243,11 +247,11 @@ describe('SubscribeModal：邮件订阅状态机', () => {
     render(<Harness />)
     openVia()
 
-    fireEvent.change(screen.getByPlaceholderText('name@example.com'), {
+    fireEvent.change(screen.getByPlaceholderText('留下你的邮箱哦 *'), {
       target: { value: 'reader@example.com' },
     })
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
-    fireEvent.click(screen.getByRole('button', { name: '发送确认邮件' }))
+    fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', '至少选择一种订阅内容。')
     expect(fetchMock).not.toHaveBeenCalled()
@@ -260,13 +264,13 @@ describe('SubscribeModal：邮件订阅状态机', () => {
     render(<Harness />)
     openVia()
 
-    fireEvent.change(screen.getByPlaceholderText('name@example.com'), {
+    fireEvent.change(screen.getByPlaceholderText('留下你的邮箱哦 *'), {
       target: { value: 'reader@example.com' },
     })
     // 只保留「新文章」一项
     const [, noteBox] = screen.getAllByRole('checkbox')
     fireEvent.click(noteBox)
-    fireEvent.click(screen.getByRole('button', { name: '发送确认邮件' }))
+    fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
     const status = await screen.findByRole('status')
     expect(status.textContent).toBe('确认邮件已发送，请查收后完成订阅。')
@@ -289,15 +293,15 @@ describe('SubscribeModal：邮件订阅状态机', () => {
     render(<Harness />)
     openVia()
 
-    fireEvent.change(screen.getByPlaceholderText('name@example.com'), {
+    fireEvent.change(screen.getByPlaceholderText('留下你的邮箱哦 *'), {
       target: { value: 'reader@example.com' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '发送确认邮件' }))
+    fireEvent.click(screen.getByRole('button', { name: '订阅' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('订阅请求失败，请稍后再试。')
-    const input = screen.getByPlaceholderText('name@example.com') as HTMLInputElement
+    const input = screen.getByPlaceholderText('留下你的邮箱哦 *') as HTMLInputElement
     expect(input.disabled).toBe(false)
-    expect(screen.getByRole('button', { name: '发送确认邮件' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '订阅' })).toBeTruthy()
   })
 })
 

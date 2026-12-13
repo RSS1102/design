@@ -175,7 +175,7 @@ export interface ThemeHomepage {
   profile: ThemeHomepageSection
   articles: ThemeHomepageSection
   notes: ThemeHomepageSection
-  /** 首页日记区块下方的「更多」入口行；不配置时默认展示点赞和订阅 */
+  /** 首页日记区之后的自定义入口行；点赞 / 订阅两个内置入口不在配置里 */
   more: ThemeHomepageMore
   /**
    * Hero 区块配置。
@@ -188,28 +188,23 @@ export interface ThemeHomepage {
 }
 
 /**
- * 首页「更多」区块配置。
+ * 首页「更多」区块：只装**自定义链接**。
  *
- * 每一项是一个快捷入口（内部路由或外部链接），可选搭配 CSS / builtin 图标。
- * 不配置时默认展示「点赞」和「订阅」两个内置入口（`type: 'like'` / `type: 'subscribe'`）。
- * 内置入口在 items 里通过特殊的 `type` 字段标识，不需要手动填 url。
+ * 「点赞」和「订阅」是组件内置的固定两个入口（对齐 Shiro 的 Windsock：
+ * 两个按钮硬编码在页面里），它们不在这份配置里、也不受它影响——
+ * 写不写 `items` 都不会让这两个消失。
+ *
+ * 因此条目没有 `type` 字段：老配置里 `type: like/subscribe` 的写法
+ * 因为没有 `url` 会被解析器直接丢弃（不做兼容层）。
  */
 export interface ThemeHomepageMore {
-  enabled: boolean
   items: ThemeHomepageMoreItem[]
 }
 
 export interface ThemeHomepageMoreItem {
   title: string
-  /**
-   * 入口类型：
-   * - `'like'`：内置点赞入口（全站点赞）
-   * - `'subscribe'`：内置订阅入口（弹出订阅面板）
-   * - `'link'`：自定义链接，需要配合 `url` 字段
-   */
-  type: 'like' | 'subscribe' | 'link'
-  /** 自定义链接地址；仅 `type: 'link'` 时有效 */
-  url: string | null
+  /** 站内路径或 http(s) 绝对地址；缺失或非法时该条目被丢弃 */
+  url: string
   /** 图标描述（与社交图标共用同一套 builtin / css 体系） */
   icon: ThemeSocialIcon | null
   /** 品牌色 / 主题色；null 时用默认色 */
@@ -233,6 +228,34 @@ export interface ThemeDonate {
   pagesUrl: string | null
 }
 
+/**
+ * 友链页「可见状态」的字面名。
+ *
+ * 与 core 的 `LinkState` 一一对应：`pass` = 0 已通过、`pending` = 1 审核中、
+ * `expired` = 2 已过期。
+ *
+ * 刻意**只留这三个名字**：
+ *   - 3（已屏蔽）/ 4（已拒绝）不在这份词表里。那是 Core 的审核决定，
+ *     主题配置无权改写 —— 配置能表达的值域里没有它们，就不存在「写对了就能展示」。
+ *   - 也不接受数字。`0/1/2` 是什么全靠记，配置作者看字面名才知道自己在打开什么；
+ *     而且数字一旦被接受，「3 / 4」就只是差一个字符的距离。
+ */
+export type FriendLinkVisibleState = 'pass' | 'pending' | 'expired'
+
+/**
+ * 友链页配置。
+ *
+ * `visibleStates` 是白名单而不是开关集合：只有列出的状态会出现在页面上，
+ * 其余状态（含 Core 的屏蔽 / 拒绝）一律不出现 —— 未知状态也按「不出现」处理，
+ * 绝不 fallback 成「通过」。
+ */
+export interface ThemeFriends {
+  /** 页头下方的 Markdown 公告；null 表示没有公告（未配置 / 非字符串 / 空串 / 超长都已归一为 null） */
+  announcement: string | null
+  /** 可见状态白名单；未配置或没有一项合法时回退 `[pass, expired]`（改动前的线上行为） */
+  visibleStates: FriendLinkVisibleState[]
+}
+
 export interface ThemeConfig {
   site: ThemeSite
   footer: ThemeFooter
@@ -240,6 +263,7 @@ export interface ThemeConfig {
   custom: ThemeCustom
   homepage: ThemeHomepage
   donate: ThemeDonate
+  friends: ThemeFriends
   bandevtool: { enabled: boolean }
 }
 

@@ -110,9 +110,10 @@ function bundle(theme: Theme): Bundle {
     STATE_NAMES.map((name) => [name, mixOklab(states[name], raised, 0.06)]),
   ) as Record<string, string>
 
-  // --nav-backdrop = paper-raised @ 82%(亮)/88%(暗)，背后是可滚动的页面内容
+  // --nav-backdrop = glass-thin-backdrop = paper-raised @ 90%(亮)/91%(暗)，
+  // 背后是可滚动的页面内容（2026-12-12 玻璃分档重构：82/88 → 90/91）
   const behinds = [paper, raised, lift, sunk]
-  const navAlpha = theme === 'light' ? 0.82 : 0.88
+  const navAlpha = theme === 'light' ? 0.9 : 0.91
   const nav = behinds.map((behind) => composite(raised, navAlpha, behind))
 
   return {
@@ -245,8 +246,8 @@ describe('颜色对比度矩阵（OKLab 混色，亮暗两套）', () => {
     )
     const tagNote = readFileSync(`${SRC}/features/taxonomy/tag-note.css`, 'utf8')
     expect(tagNote).toContain('color-mix(in srgb, var(--note-bg) 92%, var(--text-primary))')
-    expect(rootBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 82%, transparent)')
-    expect(darkBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 88%, transparent)')
+    expect(rootBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 90%, transparent)')
+    expect(darkBlock).toContain('color-mix(in srgb, var(--color-paper-raised) 91%, transparent)')
   })
 })
 
@@ -468,6 +469,11 @@ describe('文字颜色使用纪律（静态可识别范围）', () => {
       match: 'size-[1.1em]',
       reason: 'AI 精读窗口标题旁的 sparkles 图标，aria-hidden，纯装饰',
     },
+    {
+      file: 'src/design-system/styles/reading.css',
+      match: 'comments__state-icon',
+      reason: '评论区空状态 / 错误 / 禁评的状态图标，aria-hidden，纯装饰',
+    },
   ]
 
   it('--text-tertiary 的每一处使用都在装饰白名单里，且白名单无失效项', () => {
@@ -547,12 +553,22 @@ describe('文字颜色使用纪律（静态可识别范围）', () => {
  */
 describe('正文链接的可辨识度（静置靠颜色、hover 才画线）', () => {
   const linkCss = stripCssComments(readFileSync(`${SRC}/design-system/styles/prose.css`, 'utf8'))
+  // 生长线本体已抽成站点级工具类 .link-grow（controls.css），正文 / tag / CC 共用
+  const growCss = stripCssComments(
+    readFileSync(`${SRC}/design-system/styles/controls.css`, 'utf8'),
+  )
 
   /** 取某个选择器的规则块内容 */
   const ruleBody = (selector: string): string => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const re = new RegExp(escaped + '\\s*\\{([^}]*)\\}')
     return re.exec(linkCss)?.[1] ?? ''
+  }
+
+  /** 取 controls.css 里 .link-grow 的规则块 */
+  const growBody = (): string => {
+    const re = /\.link-grow\s*\{([^}]*)\}/
+    return re.exec(growCss)?.[1] ?? ''
   }
 
   const COLOR_RE = /color:\s*var\((--[a-z0-9-]+)\)/
@@ -598,16 +614,24 @@ describe('正文链接的可辨识度（静置靠颜色、hover 才画线）', (
   })
 
   it('hover / focus 才出现生长条（双层：细线 1px 常显、粗线 0→2px 生长）', () => {
-    const grow = /\.prose a:hover,\s*\.prose a:focus-visible\s*\{([^}]*)\}/.exec(linkCss)
+    const grow = /\.link-grow:hover,\s*\.link-grow:focus-visible\s*\{([^}]*)\}/.exec(growCss)
     expect(grow, 'hover 与 focus-visible 应共享同一条生长条规则').not.toBeNull()
     // hover 时两层都 100%：1px 细线 + 2px 粗线
     expect(grow![1]).toMatch(/background-size:\s*100%\s+1px,\s*100%\s+2px/)
     // 静置时粗线 0% 宽（只画细线）
-    expect(ruleBody('.prose a')).toMatch(/background-size:\s*100%\s+1px,\s*0%\s+2px/)
+    expect(growBody()).toMatch(/background-size:\s*100%\s+1px,\s*0%\s+2px/)
+  })
+
+  it('正文链接复用 .link-grow；prose.css 里不再复制装饰规则', () => {
+    // 基础块只管颜色与「无线」，不画任何背景线
+    expect(ruleBody('.prose a')).not.toMatch(/background-image/)
+    expect(ruleBody('.prose a')).not.toMatch(/background-size/)
+    // prose.css 里不能再有第二条生长线实现（防止平行定义漂移）
+    expect(linkCss).not.toMatch(/radial-gradient\(/)
   })
 
   it('生长条（粗线）用主题色且 ≥ 3:1；常显细线走结构灰', () => {
-    const bar = BAR_RE.exec(linkCss)?.[1]
+    const bar = BAR_RE.exec(growBody())?.[1]
     expect(bar, '生长条应使用主题色 Token').toBeDefined()
     const text = COLOR_RE.exec(ruleBody('.prose a'))?.[1]
     expect(bar, '生长条与静置文字应同源（粗线跟着文字色走）').toBe(text)
@@ -616,7 +640,7 @@ describe('正文链接的可辨识度（静置靠颜色、hover 才画线）', (
 
     // 常显的 1px 细线是结构灰（--edge-strong，对齐 Shiro 的中性细线），
     // 不是主题色——识别线索由文字色承担，细线不抢注意力。
-    const thin = /linear-gradient\(\s*var\((--[a-z0-9-]+)\)/.exec(ruleBody('.prose a'))?.[1]
+    const thin = /linear-gradient\(\s*var\((--[a-z0-9-]+)\)/.exec(growBody())?.[1]
     expect(thin, '细线应声明 linear-gradient 颜色').toBeDefined()
     expect(thin, '细线应是结构灰 --edge-strong').toBe('--edge-strong')
   })
@@ -632,16 +656,18 @@ describe('正文链接的可辨识度（静置靠颜色、hover 才画线）', (
  * R 角胶囊形态、reduced-motion 降级、静置态不画线。
  */
 describe('链接 hover 生长动效（Shiro 式 R 角长条）', () => {
-  const linkCss = stripCssComments(readFileSync(`${SRC}/design-system/styles/prose.css`, 'utf8'))
+  const growCss = stripCssComments(
+    readFileSync(`${SRC}/design-system/styles/controls.css`, 'utf8'),
+  )
 
   const ruleBody = (selector: string): string => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const re = new RegExp(escaped + '\\s*\\{([^}]*)\\}')
-    return re.exec(linkCss)?.[1] ?? ''
+    return re.exec(growCss)?.[1] ?? ''
   }
 
-  /** .prose a 只有一个规则块（含 background-image） */
-  const growBody = (): string => ruleBody('.prose a')
+  /** 工具类 .link-grow 的规则块（controls.css） */
+  const growBody = (): string => ruleBody('.link-grow')
 
   it('生长条用径向渐变画胶囊（R 角长条），端点有淡出圆角', () => {
     const body = growBody()
@@ -679,11 +705,14 @@ describe('链接 hover 生长动效（Shiro 式 R 角长条）', () => {
   })
 
   it('reduced-motion 下生长退化为瞬时出现（= 直接出现），无需单独规则', () => {
-    // 全局降级规则仍存在且覆盖 .prose 内所有过渡
-    const reduce = linkCss.slice(linkCss.indexOf('prefers-reduced-motion'))
+    // 全局降级规则仍存在且覆盖正文内所有过渡（prose.css）
+    const proseCss = stripCssComments(
+      readFileSync(`${SRC}/design-system/styles/prose.css`, 'utf8'),
+    )
+    const reduce = proseCss.slice(proseCss.indexOf('prefers-reduced-motion'))
     expect(reduce).toMatch(/\.prose \*\s*\{[^}]*transition-duration:\s*0ms/)
     // 降级后 hover / focus 仍保留生长条（反馈不丢）
-    const grow = /\.prose a:hover,\s*\.prose a:focus-visible\s*\{([^}]*)\}/.exec(linkCss)
+    const grow = /\.link-grow:hover,\s*\.link-grow:focus-visible\s*\{([^}]*)\}/.exec(growCss)
     expect(grow?.[1] ?? '').toMatch(/background-size:\s*100%\s+\d+px/)
   })
 })

@@ -1,5 +1,5 @@
 import { HOME_RECENT_ARTICLES, HOME_RECENT_DIARIES } from '../site'
-import type { ThemeConfig } from './types'
+import type { FriendLinkVisibleState, ThemeConfig } from './types'
 
 /**
  * Theme 配置默认值
@@ -83,7 +83,7 @@ export const FOOTER_LINK_TITLE_MAX = 32
 /** 页脚链接地址长度上限 */
 export const FOOTER_LINK_URL_MAX_LENGTH = 2048
 
-/** 首页「更多」区块条目上限 */
+/** 首页「更多」自定义链接条数上限 */
 export const HOME_MORE_ITEM_MAX = 12
 /** 首页更多入口标题长度上限 */
 export const HOME_MORE_TITLE_MAX = 32
@@ -96,6 +96,22 @@ export const HERO_TEMPLATE_TEXT_MAX = 128
 export const HERO_TEMPLATE_CLASS_MAX = 256
 /** Hero 描述文字长度上限 */
 export const HERO_DESCRIPTION_MAX = 256
+
+/**
+ * 友链页公告的长度上限（字符数，按 UTF-16 code unit 计）。
+ *
+ * 超过上限**整字段丢弃**而不是截断：截断一段 Markdown 会产出半个列表、
+ * 半个链接或没闭合的代码块，比没有公告更糟。8192 已经远超「公告」该有的篇幅。
+ */
+export const FRIEND_ANNOUNCEMENT_MAX = 8192
+
+/**
+ * 未配置 `friends.visibleStates` 时的白名单。
+ *
+ * 与改动前的线上行为逐条一致：主列表只显示已通过（`pass`），已过期（`expired`）
+ * 单开一节列在下方；审核中 / 屏蔽 / 拒绝都不出现。
+ */
+export const DEFAULT_FRIEND_VISIBLE_STATES: FriendLinkVisibleState[] = ['pass', 'expired']
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   site: { favicon: null },
@@ -116,15 +132,8 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
     profile: { enabled: true, limit: 0 },
     articles: { enabled: true, limit: HOME_RECENT_ARTICLES },
     notes: { enabled: true, limit: HOME_RECENT_DIARIES },
-    more: {
-      enabled: true,
-      // 未配置时的最小可用组合：喜欢本站 + 订阅。两者都不依赖作者额外填 URL，
-      // 所以「什么都不配」也能得到一排能点、有反馈的入口。
-      items: [
-        { title: '点赞', type: 'like', url: null, icon: null, color: null },
-        { title: '订阅', type: 'subscribe', url: null, icon: null, color: null },
-      ],
-    },
+    // 「更多」默认没有自定义链接：点赞 / 订阅两个入口由组件内置，不需要配置
+    more: { items: [] },
     // Hero 默认 null：不配置时保持经典横排 Personal Brand 区块，
     // 只有显式配置了 hero 才切换到整屏居中布局。
     hero: null,
@@ -134,6 +143,11 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
     label: '赞赏',
     qrcode: [],
     pagesUrl: null,
+  },
+  friends: {
+    // 默认没有公告：不配置时页面上不会多出一个空盒子
+    announcement: null,
+    visibleStates: [...DEFAULT_FRIEND_VISIBLE_STATES],
   },
   bandevtool: { enabled: false },
 }

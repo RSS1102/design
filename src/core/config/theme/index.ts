@@ -17,6 +17,9 @@ export { getThemeConfig, loadThemeConfig, type LoadedTheme } from './loader'
 export { fetchThemeSnippet, type ThemeFetchResult, type ThemeFetchStatus } from './repository'
 export {
   footerSinceYear,
+  parseFriendAnnouncement,
+  parseFriendVisibleStates,
+  parseFriends,
   parseHero,
   parseThemeConfig,
   parseFooter,
@@ -39,6 +42,7 @@ export {
 export {
   CUSTOM_CSS_MAX_URLS,
   CUSTOM_CSS_URL_MAX_LENGTH,
+  DEFAULT_FRIEND_VISIBLE_STATES,
   DEFAULT_THEME_CONFIG,
   DONATE_LABEL_MAX,
   DONATE_NAME_MAX,
@@ -49,6 +53,7 @@ export {
   FOOTER_SECTION_LINK_MAX,
   FOOTER_SECTION_MAX,
   FOOTER_SECTION_NAME_MAX,
+  FRIEND_ANNOUNCEMENT_MAX,
   HERO_DESCRIPTION_MAX,
   HERO_TEMPLATE_CLASS_MAX,
   HERO_TEMPLATE_MAX,
@@ -66,6 +71,7 @@ export {
   cloneDefaultThemeConfig,
 } from './defaults'
 export type {
+  FriendLinkVisibleState,
   SocialIconType,
   ThemeConfig,
   ThemeCustom,
@@ -74,6 +80,7 @@ export type {
   ThemeFooter,
   ThemeFooterLink,
   ThemeFooterLinkSection,
+  ThemeFriends,
   ThemeHero,
   ThemeHeroTitleElement,
   ThemeHeroTitle,

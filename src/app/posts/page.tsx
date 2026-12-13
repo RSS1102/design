@@ -42,8 +42,7 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
 
   return (
     <Container>
-      {/* 叠字水印（Articles）接管页头身份：kicker「文章」与标题同词，纯重复，随装饰线一并退场 */}
-      <PageHeader title={t(locale, 'articles.heading')} en="Articles" />
+      <PageHeader title={t(locale, 'articles.heading')} />
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-16">
         {page === 1 && pinned.length > 0 ? (

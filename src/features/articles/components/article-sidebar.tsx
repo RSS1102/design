@@ -34,21 +34,28 @@ export function ArticleSidebar({
   return (
     <aside
       aria-label={t(locale, 'tags.sectionTags')}
-      className="rounded-[var(--radius-md)] border border-[var(--edge)] bg-[var(--surface-raised)] p-5 sm:p-6"
+      className="rounded-[var(--radius-sm)] border border-[var(--edge-hairline)] bg-[var(--surface-raised)] p-3"
     >
       {searchEnabled ? <SearchTrigger label={t(locale, 'search.submit')} /> : null}
       {taxonomyEnabled && popularTags.length > 0 ? (
-        <div className={searchEnabled ? 'rounded-rule-top mt-4 border-t border-[var(--edge)] pt-5' : undefined}>
+        <div
+          className={
+            searchEnabled
+              ? 'rounded-rule-top mt-3 border-t border-[var(--edge-hairline)] pt-3 [--rounded-rule-color:var(--edge-hairline)]'
+              : undefined
+          }
+        >
           <ul className="flex flex-wrap gap-2">
             {popularTags.map((tag) => (
               <li key={tag.name}>
                 <Link
                   href={tagPath(tag.name)}
                   aria-label={tag.count !== null ? `${tag.name} (${tag.count})` : tag.name}
-                  className="text-small inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--edge)] bg-[var(--surface-sunk)] px-2 py-1 text-[var(--text-heading)] transition-colors hover:border-[var(--edge-strong)] hover:text-[var(--accent-strong)]"
+                  className="text-meta inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--edge-hairline)] px-2 py-1 text-[var(--text-secondary)] transition-colors hover:border-[var(--edge)] hover:text-[var(--accent-strong)]"
                 >
                   {tag.name}
                   {tag.count !== null ? (
+                    // 计数是信息文本，不能用装饰色 --text-tertiary（<4.5:1）
                     <span className="text-[var(--text-secondary)]">({tag.count})</span>
                   ) : null}
                 </Link>
@@ -58,7 +65,7 @@ export function ArticleSidebar({
           {exploreEnabled ? (
             <Link
               href="/explore?tab=tags"
-              className="text-small mt-5 inline-block text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--accent-strong)]"
+              className="text-meta mt-3 inline-block px-2 py-1 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-strong)]"
             >
               {t(locale, 'category.allTagsPlain')}
             </Link>

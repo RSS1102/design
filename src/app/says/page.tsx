@@ -26,7 +26,6 @@ export default async function SaysPage() {
     <Container>
       <PageHeader
         title={t(locale, 'says.heading')}
-        en="Words"
         meta={
           <p className="meta">{tf(locale, 'says.count', { total: result.pagination.total })}</p>
         }

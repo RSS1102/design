@@ -1,3 +1,4 @@
+import { CoverImage } from '@/components/ui/cover-image'
 import type { Project } from '@/lib/api/domain/project'
 import { cn } from '@/lib/utils/cn'
 import type { Locale } from '@/lib/i18n/config'
@@ -27,6 +28,16 @@ export function ProjectGrid({ items, locale }: ProjectGridProps) {
         const hasPreview = Boolean(project.previewUrl)
         const hasDocs = Boolean(project.docUrl)
 
+        // 头像与首字母是同一枚圆形标识：加载挂了就换回来，尺寸/底色由容器决定
+        const avatarInitial = (
+          <span
+            className="flex size-full items-center justify-center rounded-full bg-[var(--accent-wash)] font-sans text-base font-semibold text-[var(--accent-strong)]"
+            aria-hidden="true"
+          >
+            {getInitial(project.name)}
+          </span>
+        )
+
         return (
           <article
             key={project.id}
@@ -36,19 +47,14 @@ export function ProjectGrid({ items, locale }: ProjectGridProps) {
             {/* 头部：头像 + 项目名 */}
             <div className="rounded-rule-bottom flex items-center gap-3 border-b border-[var(--edge)] px-5 py-4">
               {project.avatar ? (
-                <img
+                <CoverImage
                   src={project.avatar}
                   alt=""
-                  className="size-10 shrink-0 rounded-full bg-[var(--surface-sunk)] object-cover"
-                  loading="lazy"
+                  className="size-10 shrink-0 rounded-full"
+                  fallback={avatarInitial}
                 />
               ) : (
-                <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-wash)] font-sans text-base font-semibold text-[var(--accent-strong)]"
-                  aria-hidden="true"
-                >
-                  {getInitial(project.name)}
-                </span>
+                <span className="flex size-10 shrink-0 items-center justify-center">{avatarInitial}</span>
               )}
               <h2 className="text-small min-w-0 truncate font-medium text-[var(--text-heading)] group-hover:text-[var(--accent-strong)]">
                 {project.name}

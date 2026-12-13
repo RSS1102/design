@@ -333,19 +333,25 @@ describe('Markdown 真实 DOM 与 CSS 选择器契约', () => {
       selectorsIn(prose).some((s) => /\.prose--diary\s+p(?!:)/.test(s) && !s.includes('>')),
     ).toBe(false)
 
+    // 引用内部回到不缩进：通栏引用自带结构，缩进会双重错位
+    expect(declarationsFor(prose, '.prose--diary blockquote > p')).toContain('text-indent: 0')
+
     // 文章正文不得吃缩进：Prose 变体只在日记页显式传入
     const diaryPage = readFileSync(join(SRC, 'app/notes/[nid]/page.tsx'), 'utf8')
     expect(diaryPage, '日记页必须给 Prose 传 prose--diary').toContain('prose--diary')
+
+    const postPage = readFileSync(join(SRC, 'app/posts/[category]/[slug]/page.tsx'), 'utf8')
+    expect(postPage, '文章页不得挂日记变体').not.toContain('prose--diary')
   })
 
-  it('日记首字下沉已撤：首段回归普通 2em 首行缩进', () => {
+  it('日记首字下沉已撤：首段回归普通 2em 首行缩进，通栏引用保留', () => {
     const prose = cssText.get('prose.css') as string
 
     // 首字下沉的 ::first-letter 规则不得复活——用户不要首字大字的效果。
     expect(prose).not.toContain('::first-letter')
     expect(selectorsIn(prose).some((s) => s.includes('::first-letter'))).toBe(false)
 
-    // 通栏引用（.prose--diary blockquote）保留：它与首字下沉是两件独立的事
+    // 通栏引用（.prose--diary blockquote）保留：它与首行缩进是两件独立的事
     const quote = declarationsFor(prose, '.prose--diary blockquote')
     expect(quote, '找不到日记通栏引用声明块').not.toBeNull()
     expect(quote).toContain('background: var(--prose-quote-wash)')
