@@ -239,6 +239,45 @@
   margin-bottom: 1rem;
 }
 
+/*
+ * 展开 / 收起：原生 `::details-content` 高度过渡，纯 CSS、零 JS、无 max-height 魔数。
+ *
+ * 只管动画，**不动视觉**：CMS 正文里的裸 `<details>`（core 返回的 HTML 不带类名）
+ * 保持浏览器给的原样——三角 marker、无边框、无内边距。折叠块看起来应该和
+ * 没有动画时一样，只是开合多了一段滑动。
+ *
+ * 支持面：Chrome 131+ / Safari 18.4+；Firefox 还不认这个伪元素，
+ * 退化成瞬时开关（不是坏掉）。`prefers-reduced-motion: reduce` 下同样瞬时。
+ */
+
+.md-details,
+.prose details {
+  interpolate-size: allow-keywords;
+}
+
+.md-details::details-content,
+.prose details::details-content {
+  block-size: 0;
+  /* 只裁内容，不裁 details 本身：summary 的 marker 是 outside，
+     裁在父级上会把它一起切掉（折叠块就失去展开提示） */
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .md-details::details-content,
+  .prose details::details-content {
+    transition-behavior: allow-discrete;
+    transition-property: block-size, content-visibility;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out-soft);
+  }
+}
+
+.md-details[open]::details-content,
+.prose details[open]::details-content {
+  block-size: auto;
+}
+
 /* ── 5. Ins：原生插入语义，靠底色和虚线下划线区分，不加图标 ── */
 
 .prose ins {
