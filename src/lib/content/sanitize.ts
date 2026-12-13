@@ -1,6 +1,11 @@
 /**
  * 正文 HTML 安全边界（仅服务端使用）
  *
+ * 图片占位属性：渲染器输出 `data-accent` / `data-blurhash` / `data-thumbhash`，
+ * 分别对应十六进制主色、blurhash(base83)、thumbhash(base64)。都是展示提示，
+ * 逐个进白名单；值还要过 transformTags 的格式校验，且第一次渲染按 src→占位
+ * 映射核对（防外部文章夹带任意 hash 触发解码器）。
+ *
  * 输入是 `renderMarkdown()` 的完整输出：渲染器生成的受控标签（标题锚点、Shiki 高亮、
  * KaTeX 公式、Mermaid 容器）与作者在 Markdown 里手写的原始 HTML 混在同一个字符串里。
  *
@@ -350,6 +355,11 @@ export interface SanitizeContext {
   galleryIds?: ReadonlySet<string>
   /** 渲染器登记的脚注 id；只对 `sup` / `li` 生效，不在集合内的 id 一律丢弃 */
   footnoteIds?: ReadonlySet<string>
+  /**
+   * 本次渲染真实产出的图片占位（src → hash/主色）。作者手写同名 data 属性
+   * 且 src 不在集合内时一律摘掉——防止外部文章夹带任意 hash 触发解码。
+   */
+  imagePlaceholders?: ReadonlyMap<string, { accent?: string; blurHash?: string; thumbHash?: string }>
   /** 渲染器真实产出的提及链接（完整 href）；不在集合内的 `md-mention*` 类名一律丢弃 */
   mentionHrefs?: ReadonlySet<string>
 }
@@ -388,6 +398,7 @@ function createOptions(context: SanitizeContext): sanitizeHtml.IOptions {
   const galleryIds = context.galleryIds ?? new Set<string>()
   const footnoteIds = context.footnoteIds ?? new Set<string>()
   const mentionHrefs = context.mentionHrefs ?? new Set<string>()
+  const imagePlaceholders = context.imagePlaceholders
   const seenIds = new Set<string>()
   const seenGalleryIds = new Set<string>()
 
@@ -398,7 +409,18 @@ function createOptions(context: SanitizeContext): sanitizeHtml.IOptions {
       // 不再放行 `data-*` / `aria-*` 通配。
       '*': ['class', 'title', 'lang', 'dir', 'align', 'style'],
       a: ['href', 'target', 'rel', 'hreflang', 'type', 'name'],
-      img: ['src', 'alt', 'width', 'height', 'loading', 'decoding', 'referrerpolicy'],
+      img: [
+        'src',
+        'alt',
+        'width',
+        'height',
+        'loading',
+        'decoding',
+        'referrerpolicy',
+        'data-accent',
+        'data-blurhash',
+        'data-thumbhash',
+      ],
       iframe: [
         'src',
         'width',
@@ -414,7 +436,7 @@ function createOptions(context: SanitizeContext): sanitizeHtml.IOptions {
       input: ['type', 'value', 'checked', 'disabled', 'name'],
       // 渲染器产出的语言标记、Mermaid 源码与相册 id；作者写同名属性只在通过校验后保留
       pre: ['data-lang', 'tabindex'],
-      div: ['data-mermaid-src', 'data-gallery-id'],
+      div: ['data-mermaid-src', 'data-gallery-id', 'data-layout'],
       h1: ['id'],
       h2: ['id'],
       h3: ['id'],
@@ -515,6 +537,10 @@ function createOptions(context: SanitizeContext): sanitizeHtml.IOptions {
         } else if ('data-gallery-id' in next) {
           delete next['data-gallery-id']
         }
+        // 相册布局标记：只认 renderer 产出的两个值，防止作者手写伪造
+        if ('data-layout' in next && next['data-layout'] !== 'track' && next['data-layout'] !== 'grid') {
+          delete next['data-layout']
+        }
 
         // 4.5 提及：`md-mention*` 是「系统产出的提及」的视觉标记，只认渲染器真实产出的
         //     链接；作者手写的同名 class（无论挂在 a 还是 span 上）一律摘掉
@@ -528,6 +554,23 @@ function createOptions(context: SanitizeContext): sanitizeHtml.IOptions {
             if (rest) next.class = rest
             else delete next.class
           }
+        }
+
+        // 4.8 图片占位：只认本次渲染登记过的 src，且值符合各自格式。
+        //     hash 是给解码器吃的，格式不对会抛异常，宁可丢掉也不要崩整页。
+        if (tagName === 'img') {
+          const src = next.src ?? ''
+          const allowed = imagePlaceholders?.get(src)
+          if (!allowed) {
+            delete next['data-accent']
+            delete next['data-blurhash']
+            delete next['data-thumbhash']
+          } else {
+            if (next['data-accent'] !== allowed.accent) delete next['data-accent']
+            if (next['data-blurhash'] !== allowed.blurHash) delete next['data-blurhash']
+            if (next['data-thumbhash'] !== allowed.thumbHash) delete next['data-thumbhash']
+          }
+          // style 里的 background-color 只允许主色兜底（isColor 已在 style 白名单校验）
         }
 
         // 5. iframe：来源策略由本文件写死，作者属性不可覆盖

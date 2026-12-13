@@ -145,6 +145,58 @@ export interface ImageSize {
  * 只取 `kind === 'image'`：视频附件的 `width/height` 是视频轨道的尺寸，
  * 套到 `<img>` 上（比如视频的封面图）会是错的。
  */
+/**
+ * 从附件列表建 `src → 占位信息` 索引。
+ *
+ * 和尺寸索引一样只认图片（视频附件的主色 / hash 属于视频帧，套到封面图上是错的）。
+ * 三样都缺时直接不登记——没有占位信息就不写属性，渲染结果与旧行为一致。
+ */
+export interface ImagePlaceholder {
+  /** 主色（`#rrggbb`），hash 缺失时的兜底底色 */
+  accent?: string
+  /** blurhash（线上 core） */
+  blurHash?: string
+  /** thumbhash（core 迁移后） */
+  thumbHash?: string
+}
+
+export function imagePlaceholderIndex(
+  images:
+    | readonly {
+        src: string
+        accent?: string
+        blurHash?: string
+        thumbHash?: string
+        kind?: string
+      }[]
+    | null
+    | undefined,
+): Map<string, ImagePlaceholder> {
+  const index = new Map<string, ImagePlaceholder>()
+
+  for (const image of images ?? []) {
+    if (!image || typeof image.src !== 'string') continue
+    if (image.kind && image.kind !== 'image') continue
+    if (index.has(image.src)) continue
+
+    const placeholder: ImagePlaceholder = {}
+    // 主色必须是十六进制：渲染器会把它写进 data 属性，清洗阶段还要再验一次
+    if (typeof image.accent === 'string' && /^#[0-9a-f]{3,8}$/i.test(image.accent)) {
+      placeholder.accent = image.accent
+    }
+    if (typeof image.blurHash === 'string' && image.blurHash.length > 0) {
+      placeholder.blurHash = image.blurHash
+    }
+    if (typeof image.thumbHash === 'string' && image.thumbHash.length > 0) {
+      placeholder.thumbHash = image.thumbHash
+    }
+    if (!placeholder.accent && !placeholder.blurHash && !placeholder.thumbHash) continue
+    index.set(image.src, placeholder)
+  }
+
+  return index
+}
+
 export function imageSizeIndex(
   images:
     readonly { src: string; width?: number; height?: number; kind?: string }[] | null | undefined,

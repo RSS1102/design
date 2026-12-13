@@ -24,7 +24,7 @@ import {
 } from './footnotes'
 import { createGalleryExtension } from './gallery'
 import { highlightCode, plainCodeBlock } from './highlight'
-import type { ImageSize } from './inline-media'
+import type { ImagePlaceholder, ImageSize } from './inline-media'
 import { createInlineMarkExtensions } from './inline-marks'
 import {
   toEnrichmentIndex,
@@ -170,6 +170,11 @@ interface RenderState {
    */
   imageSizes: ReadonlyMap<string, ImageSize>
   /**
+   * 正文图的占位信息（主色 / blurhash / thumbhash），按地址索引。
+   * 命中就给 `<img>` 输出 data 属性与主色兜底，客户端 enhancer 再把 hash 解成模糊背景。
+   */
+  imagePlaceholders: ReadonlyMap<string, ImagePlaceholder>
+  /**
    * 链接卡片数据，按文档里那条 URL 的原文索引。
    *
    * 形状与 mx core `enrichments` 一致，服务端原样透传即可（普通对象或 Map 都收）：
@@ -190,6 +195,8 @@ interface RenderState {
 export interface RenderOptions {
   /** 见 `imageSizeIndex()`；不传则所有图都不带尺寸（旧行为） */
   imageSizes?: ReadonlyMap<string, ImageSize>
+  /** 见 `imagePlaceholderIndex()`；不传则图片没有模糊占位（旧行为） */
+  imagePlaceholders?: ReadonlyMap<string, ImagePlaceholder>
   /** 链接卡片数据（见 `RenderState.enrichments`）；不传则不出卡片 */
   enrichments?: EnrichmentIndex
 }
@@ -360,7 +367,17 @@ function createRenderer(state: RenderState): Renderer {
     // 浏览器用它们推出的比例占位，图片下载完成不再推动下面的内容。
     const size = state.imageSizes.get(src)
     const dimensions = size ? ` width="${size.width}" height="${size.height}"` : ''
-    const img = `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${dimensions} loading="lazy" decoding="async"${token.title ? ` title="${escapeAttribute(token.title)}"` : ''} />`
+    // 占位：主色是零 JS 兜底（直接写 background-color，过 sanitize 的颜色白名单），
+    // hash 走 data 属性交给客户端解码；两样都没有就一个属性都不写，输出与旧版一致。
+    const ph = state.imagePlaceholders.get(src)
+    const placeholderAttrs = ph
+      ? [
+          ph.accent ? ` data-accent="${escapeAttribute(ph.accent)}" style="background-color:${escapeAttribute(ph.accent)}"` : '',
+          ph.blurHash ? ` data-blurhash="${escapeAttribute(ph.blurHash)}"` : '',
+          ph.thumbHash ? ` data-thumbhash="${escapeAttribute(ph.thumbHash)}"` : '',
+        ].join('')
+      : ''
+    const img = `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${dimensions}${placeholderAttrs} loading="lazy" decoding="async"${token.title ? ` title="${escapeAttribute(token.title)}"` : ''} />`
     if (!alt) return img
     return `<figure>${img}<figcaption>${escapeText(alt)}</figcaption></figure>`
   }
@@ -386,7 +403,7 @@ function createMarkdownEngine(state: RenderState): Marked {
   engine.use(createContainerExtension(state.locale))
   engine.use(createAlertExtension(state.locale))
   // 相册/轮播：解析与 HTML 产出在 ./gallery，这里只把登记回调接进当前任务的状态
-  engine.use(createGalleryExtension((id) => state.galleryIds.add(id), state.imageSizes))
+  engine.use(createGalleryExtension((id) => state.galleryIds.add(id), state.imageSizes, state.imagePlaceholders))
   // 脚注：定义与编号都挂在本次渲染的状态上，id 走文档级 claimId（与标题共用占用表）
   engine.use(createFootnoteExtension(state.footnotes, (base) => claimId(state, base)))
   // 提及：URL 由平台常量表拼出，登记真实产出的 href 供清洗阶段校验样式类
@@ -431,6 +448,7 @@ export async function renderMarkdown(
     footnotes: createFootnoteState(locale),
     mentionHrefs: new Set(),
     imageSizes: options.imageSizes ?? new Map(),
+    imagePlaceholders: options.imagePlaceholders ?? new Map(),
     enrichments: toEnrichmentIndex(options.enrichments),
     inFootnote: false,
   }
@@ -449,6 +467,7 @@ export async function renderMarkdown(
       headingIds: state.headingIds,
       mermaidSources: state.mermaidSources,
       galleryIds: state.galleryIds,
+      imagePlaceholders: state.imagePlaceholders,
       footnoteIds: state.footnotes.trustedIds,
       mentionHrefs: state.mentionHrefs,
     },

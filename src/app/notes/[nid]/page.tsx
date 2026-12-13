@@ -30,7 +30,7 @@ import {
   type Diary,
 } from '@/lib/api'
 import { absoluteUrl, loadSiteContext } from '@/lib/site'
-import { imageSizeIndex, inlineMediaSources } from '@/lib/content/inline-media'
+import { imageSizeIndex, imagePlaceholderIndex, inlineMediaSources } from '@/lib/content/inline-media'
 import { renderMarkdown } from '@/lib/content/markdown'
 import { TocSync } from '@/lib/reading/use-toc'
 import { toContentLang } from '@/lib/i18n/config'
@@ -142,6 +142,7 @@ export default async function DiaryPage({ params, searchParams }: DiaryPageProps
     isMarkdown && diary.content.trim()
       ? await renderMarkdown(diary.content, locale, {
           imageSizes: imageSizeIndex(diary.images),
+          imagePlaceholders: imagePlaceholderIndex(diary.images),
           enrichments: diary.enrichments,
         })
       : null

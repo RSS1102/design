@@ -17,12 +17,13 @@
 
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import type { GalleryImage, GalleryVariant } from '@/lib/content/gallery'
+import type { GalleryImage, GalleryLayout, GalleryVariant } from '@/lib/content/gallery'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
 import { locateProseScope } from './content-scope'
 import { Gallery } from './gallery'
 import { openPreview } from './image-preview'
+import { applyPlaceholder } from './placeholder'
 
 const GALLERY_SELECTOR = '.md-gallery[data-gallery-id]'
 /** 容器属性：样式据此隐藏服务端静态轨道 */
@@ -37,6 +38,7 @@ interface GalleryHost {
   node: HTMLElement
   images: GalleryImage[]
   variant: GalleryVariant
+  layout: GalleryLayout
 }
 
 interface MountedGallery {
@@ -63,6 +65,8 @@ function readGalleryImages(node: HTMLElement): GalleryImage[] {
       image.height = height
     }
     images.push(image)
+    // 占位解码给静态轨道上的图（增强后会隐藏，但无 JS / 卸载时还要靠它）
+    applyPlaceholder(img)
   }
 
   return images
@@ -132,6 +136,7 @@ export function MediaEnhancer(): ReactElement {
         node: mount,
         images,
         variant: node.classList.contains('md-gallery--carousel') ? 'carousel' : 'gallery',
+        layout: node.dataset['layout'] === 'grid' ? 'grid' : 'track',
       })
     }
 
@@ -144,6 +149,9 @@ export function MediaEnhancer(): ReactElement {
       if (img.classList.contains('md-image')) continue
       if (img.closest('.md-gallery') || img.closest('a')) continue
 
+      // 先解占位再打 pending：解出的模糊图垫在底下，图片下载完成由 applyPlaceholder
+      // 自己清掉 background-image；没有 hash 时服务端写的主色兜底仍在。
+      applyPlaceholder(img)
       img.classList.add('md-image')
       img.tabIndex = 0
       img.setAttribute('role', 'button')
@@ -221,7 +229,7 @@ export function MediaEnhancer(): ReactElement {
       {/* 只用来定位本实例的正文容器，不进布局、不进可访问性树 */}
       <span ref={markerRef} hidden />
       {hosts.map((host) =>
-        createPortal(<Gallery images={host.images} variant={host.variant} />, host.node, host.id),
+        createPortal(<Gallery images={host.images} variant={host.variant} layout={host.layout} />, host.node, host.id),
       )}
     </>
   )

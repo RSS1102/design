@@ -20,7 +20,7 @@ import { LiveArticleUpdater } from '@/features/articles/live/live-updater'
 import { isDonateVisible, readDonateConfig } from '@/features/donate'
 import { isInteractionEnabled, readSubscribeOptions } from '@/features/interactions'
 import { getArticle, getSiteTimezone, isNotFound, type ArticleDetail } from '@/lib/api'
-import { imageSizeIndex } from '@/lib/content/inline-media'
+import { imageSizeIndex, imagePlaceholderIndex } from '@/lib/content/inline-media'
 import { renderMarkdown } from '@/lib/content/markdown'
 import { TocSync } from '@/lib/reading/use-toc'
 import { isRealtimeEnabled } from '@/lib/realtime/config'
@@ -114,6 +114,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     isMarkdown && article.content.trim()
       ? await renderMarkdown(article.content, locale, {
           imageSizes: imageSizeIndex(article.images),
+          imagePlaceholders: imagePlaceholderIndex(article.images),
           // 链接卡片：core 的 `enrichments`，键是正文里那条 URL 的原文
           enrichments: article.enrichments,
         })
