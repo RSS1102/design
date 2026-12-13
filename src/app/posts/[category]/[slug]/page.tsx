@@ -232,7 +232,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
               {/* 手写摘要不留在标题下方：摘要位只出现一个，见下方三级瀑布 */}
 
-              {/* 元信息行只留时间与阅读数据；喜欢 / 分享 / 订阅在操作栏，赞赏在阅读辅助栏。 */}
+              {/*
+                元信息是一行 flex-wrap：时间排在前、阅读数据跟在后。
+                顺序 = 创建时间 → 最后编辑 → 阅读时长 → 阅读量 → 喜欢数，
+                手机宽度下自然折成三行（时间 / 数据 / tags），桌面一行流过去。
+                字号与分隔符不变，全部还在 `.meta` 里。
+              */}
               <div className="meta rounded-rule-top mt-7 flex flex-wrap items-center gap-x-1 border-t border-dashed border-[var(--edge)] pt-4">
                 <CreatedTime
                   createdAt={article.createdAt}
@@ -240,6 +245,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                   timeZone={timeZone}
                   locale={locale}
                 />
+                {article.modifiedAt && article.modifiedAt !== article.createdAt ? (
+                  <span className="meta-sep">
+                    {tf(locale, 'meta.updated', {
+                      date: formatDate(article.modifiedAt, timeZone),
+                    })}
+                  </span>
+                ) : null}
                 {estimate ? (
                   <span className="meta-sep inline-flex items-center gap-1">
                     <i className={iconClass('duration', 'size-[0.9em]')} aria-hidden="true" />
@@ -259,13 +271,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                     <i className={iconClass('like', 'size-[0.9em]')} aria-hidden="true" />
                     {tf(locale, 'meta.likeCount', {
                       count: article.likeCount.toLocaleString('zh-CN'),
-                    })}
-                  </span>
-                ) : null}
-                {article.modifiedAt && article.modifiedAt !== article.createdAt ? (
-                  <span className="meta-sep">
-                    {tf(locale, 'meta.updated', {
-                      date: formatDate(article.modifiedAt, timeZone),
                     })}
                   </span>
                 ) : null}
