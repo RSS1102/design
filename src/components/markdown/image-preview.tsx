@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -89,6 +90,42 @@ interface ImagePreviewProps {
   onStep: (delta: number) => void
 }
 
+/** 双击/缩放按钮都在这几个档位间循环；上限 3x、下限 1x */
+const ZOOM_STEPS = [1, 2, 3] as const
+
+/** 横滑切图阈值（px）；快速滑动时按速度放宽 */
+const SWIPE_DISTANCE = 60
+const SWIPE_VELOCITY = 0.4
+
+interface Pan {
+  x: number
+  y: number
+}
+
+interface DragState {
+  pointerId: number
+  startX: number
+  startY: number
+  startTime: number
+  startPan: Pan
+  scaleAtStart: number
+}
+
+/**
+ * 把 pan 限制在放大后「多出来的像素」范围内。
+ * 为什么用图片显示尺寸而不是视口：平移边界取决于图相对舞台多出多少，
+ * 用 displaySize * scale 与容器尺寸之差计算，任何长宽比都不会被拖飞。
+ */
+function clampPan(pan: Pan, scale: number, element: HTMLElement, container: HTMLElement): Pan {
+  if (scale <= 1) return { x: 0, y: 0 }
+  const maxX = Math.max(0, (element.clientWidth * scale - container.clientWidth) / 2)
+  const maxY = Math.max(0, (element.clientHeight * scale - container.clientHeight) / 2)
+  return {
+    x: Math.min(maxX, Math.max(-maxX, pan.x)),
+    y: Math.min(maxY, Math.max(-maxY, pan.y)),
+  }
+}
+
 /**
  * 预览浮层本体：只受 props 驱动，卸载即清理监听、滚动锁与焦点。
  */
@@ -96,8 +133,60 @@ export function ImagePreview({ images, index, onClose, onStep }: ImagePreviewPro
   const locale = useLocale()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const stageRef = useRef<HTMLElement>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
   const total = images.length
   const image = images[index]
+
+  // 缩放/平移是「单张图片的视图状态」，不属于模块级 store。
+  // 把 index 一起放进 state 快照：切图时在渲染阶段同步重置（React 官方推荐的
+  // 「根据 prop 变化调整 state」模式），任何切图路径都不会漏，
+  // 并且组件不重挂载、焦点圈定与锁滚 effect 不会被打断。
+  const [view, setView] = useState({ index, scale: 1, pan: { x: 0, y: 0 } as Pan })
+  const [dragging, setDragging] = useState(false)
+  if (view.index !== index) {
+    setView({ index, scale: 1, pan: { x: 0, y: 0 } })
+    // 切图时若有未结束的拖动，丢弃它，避免旧图片的 pan 被写回新图片。
+    if (dragging) setDragging(false)
+  }
+  const { scale, pan } = view
+  // 拖动是高频事件：用 ref 记录中间值，避免每个 pointermove 都触发 render。
+  const dragRef = useRef<DragState | null>(null)
+  const scaleRef = useRef(view.scale)
+  const panRef = useRef(view.pan)
+
+  // 事件处理器只读 ref，不读 state（避免闭包过期）；渲染后把 ref 与最新视图对齐。
+  useEffect(() => {
+    scaleRef.current = view.scale
+    panRef.current = view.pan
+  }, [view.scale, view.pan])
+
+  // 切图时丢弃未结束的拖动：旧 handler 捕获的是上一张图的 scale/pan。
+  useEffect(() => {
+    dragRef.current = null
+  }, [index])
+
+  /** 应用新缩放档位；缩回 1x 时位移必须归零，否则图片小了还偏在一边 */
+  const applyZoom = useCallback((next: number) => {
+    const element = imageRef.current
+    const container = stageRef.current
+    const nextPan =
+      next === 1
+        ? { x: 0, y: 0 }
+        : element && container
+          ? clampPan(panRef.current, next, element, container)
+          : panRef.current
+    scaleRef.current = next
+    panRef.current = nextPan
+    setView((prev) => ({ index: prev.index, scale: next, pan: nextPan }))
+  }, [])
+
+  const cycleZoom = useCallback(() => {
+    const currentStep = ZOOM_STEPS.indexOf(scaleRef.current as (typeof ZOOM_STEPS)[number])
+    const next = ZOOM_STEPS[(currentStep + 1) % ZOOM_STEPS.length] as number
+    applyZoom(next)
+  }, [applyZoom])
+
   // 退出动画：onClose 不直接卸载，先播 140ms 的缩小淡出再真正关闭——
   // 直接消失会让预览显得「啪」地没了，收尾动画让状态变化可感知。
   // reduced-motion 下 CSS 已把动画归零，animationend 立即触发，等效直接关闭。
@@ -186,6 +275,99 @@ export function ImagePreview({ images, index, onClose, onStep }: ImagePreviewPro
     }
   }
 
+  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    // 只接管主键；多指手势（捏合缩放）不抢，交给浏览器/系统。
+    if (event.button !== 0 || dragRef.current || !event.isPrimary) return
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTime: event.timeStamp,
+      startPan: panRef.current,
+      scaleAtStart: scaleRef.current,
+    }
+  }, [])
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const drag = dragRef.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+
+      // 方向未定时不 preventDefault：纵向手势交还浏览器，保证手机上还能滚动页面。
+      if (Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null
+        setDragging(false)
+        return
+      }
+
+      if (drag.scaleAtStart === 1) {
+        // 未放大：拖动只用于「待判定切图」，不移动图片。
+        return
+      }
+
+      // 放大：拖动平移图片；指针滑出图片仍能跟手。
+      event.preventDefault()
+      if (!dragging) setDragging(true)
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId) === false) {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
+      const element = imageRef.current
+      const container = stageRef.current
+      if (!element || !container) return
+      const next = clampPan(
+        { x: drag.startPan.x + dx, y: drag.startPan.y + dy },
+        drag.scaleAtStart,
+        element,
+        container,
+      )
+      panRef.current = next
+      setView((prev) => ({ ...prev, pan: next }))
+    },
+    [dragging],
+  )
+
+  const handlePointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const drag = dragRef.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+      dragRef.current = null
+      setDragging(false)
+
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+
+      // 放大状态下松手只结束平移，绝不切图：这是「拖图」与「切图」隔离的关键。
+      if (drag.scaleAtStart > 1 || total < 2) return
+
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+      if (Math.abs(dy) > Math.abs(dx)) return
+
+      const elapsed = event.timeStamp - drag.startTime
+      const velocity = elapsed > 0 ? Math.abs(dx) / elapsed : 0
+      // 速度判定也要有最小位移：点击时指针抖动几像素会被算成高速滑动，
+      // 要求至少 24px 才能触发，避免「点一下图片就跳到下一张」。
+      const isFastSwipe = velocity >= SWIPE_VELOCITY && Math.abs(dx) >= 24
+      if (Math.abs(dx) >= SWIPE_DISTANCE || isFastSwipe) {
+        onStep(dx < 0 ? 1 : -1)
+      }
+    },
+    [onStep, total],
+  )
+
+  const handlePointerCancel = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId) {
+      dragRef.current = null
+      setDragging(false)
+    }
+  }, [])
+
+  const zoomLabel = scale === 1 ? t(locale, 'image.zoomIn') : `${scale}x`
+
   return (
     <div
       className={cn('md-preview', closing && 'md-preview--closing')}
@@ -207,15 +389,31 @@ export function ImagePreview({ images, index, onClose, onStep }: ImagePreviewPro
         onKeyDown={handleTab}
         onAnimationEnd={handleAnimationEnd}
       >
-        <button
-          ref={closeRef}
-          type="button"
-          className="md-preview__close"
-          aria-label={t(locale, 'image.close')}
-          onClick={handleClose}
-        >
-          <i className={cn('size-5', 'i-mingcute-close-line')} />
-        </button>
+        <div className="md-preview__toolbar">
+          <button
+            type="button"
+            className="md-preview__zoom"
+            aria-label={t(locale, 'image.zoomToggle')}
+            onClick={cycleZoom}
+          >
+            <i
+              className={cn(
+                'size-5',
+                scale === 1 ? 'i-mingcute-zoom-in-line' : 'i-mingcute-zoom-out-line',
+              )}
+            />
+            <span className="md-preview__zoom-level">{zoomLabel}</span>
+          </button>
+          <button
+            ref={closeRef}
+            type="button"
+            className="md-preview__close"
+            aria-label={t(locale, 'image.close')}
+            onClick={handleClose}
+          >
+            <i className={cn('size-5', 'i-mingcute-close-line')} />
+          </button>
+        </div>
 
         {total > 1 ? (
           <>
@@ -239,8 +437,33 @@ export function ImagePreview({ images, index, onClose, onStep }: ImagePreviewPro
         ) : null}
 
         {image ? (
-          <figure className="md-preview__stage">
-            <img className="md-preview__image" src={image.src} alt={image.alt} decoding="async" />
+          <figure
+            ref={stageRef}
+            className="md-preview__stage"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+          >
+            <img
+              ref={imageRef}
+              className={cn(
+                'md-preview__image',
+                scale > 1 && 'md-preview__image--zoomed',
+                dragging && 'md-preview__image--dragging',
+              )}
+              src={image.src}
+              alt={image.alt}
+              decoding="async"
+              draggable={false}
+              onDoubleClick={(event) => {
+                event.preventDefault()
+                cycleZoom()
+              }}
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
+              }}
+            />
             {image.alt ? (
               <figcaption className="md-preview__caption">{image.alt}</figcaption>
             ) : null}

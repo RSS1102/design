@@ -311,6 +311,47 @@
   height: 2.25rem;
 }
 
+/* ── Grid 布局（`::: gallery layout=grid`）─────────────────────
+ * 多张平铺，与一屏一张的 track 共用同一份静态 HTML 与图片清单；
+ * 只把轨道从横向 scroll-snap 换成 CSS Grid。纯 CSS、零 JS：
+ * 无 JS 时图片照样成网格、点得开原图；JS 只是接管预览。
+ * Grid 里没有箭头 / 计数 / 圆点（Gallery 组件按 data-layout 不渲染），
+ * 集合浏览本身就表达了「有 N 张」，再加翻页控件是重复信息。
+ */
+.md-gallery[data-layout='grid'] > .md-gallery__track,
+.md-gallery__root[data-layout='grid'] > .md-gallery__stage > .md-gallery__track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  overflow: visible;
+  scroll-snap-type: none;
+  padding: 0;
+}
+
+@media (width >= 48rem) {
+  .md-gallery[data-layout='grid'] > .md-gallery__track,
+  .md-gallery__root[data-layout='grid'] > .md-gallery__stage > .md-gallery__track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.md-gallery[data-layout='grid'] .md-gallery__item,
+.md-gallery__root[data-layout='grid'] .md-gallery__item {
+  width: auto; /* 覆盖 track 形态的 calc(100% - 4rem) */
+  scroll-snap-align: none;
+}
+
+/* Grid 是「一眼看一组」，统一 4:3 裁切让参差的原图排齐；
+   carousel/track 仍保持 contain 看全图。两种观看目的不同。 */
+.md-gallery[data-layout='grid'] .md-gallery__link img,
+.md-gallery__root[data-layout='grid'] .md-gallery__link img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  max-height: none;
+}
+
 /* ── 图片预览 ───────────────────────────────────────────────── */
 
 .md-preview {
@@ -360,6 +401,9 @@
   margin: 0;
   max-width: 100%;
   max-height: 100%;
+  /* 纵向手势交还浏览器（页面滚动/下拉刷新）；横向留给 JS 判定滑动切图。
+     注意不能用 touch-action: none——那会把纵向也一起吃掉。 */
+  touch-action: pan-y;
 }
 
 .md-preview__image {
@@ -371,6 +415,22 @@
   object-fit: contain;
   margin: 0;
   border-radius: var(--radius-sm);
+  cursor: zoom-in;
+  /* transform 来自 inline style：双击放大与切图归位时给一个短过渡，
+     拖动平移时靠 --dragging 关掉，否则跟手会有延迟感。 */
+  transition: transform var(--duration-fast) var(--ease-out-soft);
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.md-preview__image--zoomed {
+  cursor: grab;
+}
+
+.md-preview__image--dragging {
+  cursor: grabbing;
+  transition: none;
 }
 
 .md-preview__caption {
@@ -390,10 +450,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 右上角工具条：把缩放与关闭并排放在一起，沿用原来关闭按钮的贴边位置。 */
+.md-preview__toolbar {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top, 0px));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.md-preview__zoom,
 .md-preview__close,
 .md-preview__nav {
-  position: fixed;
-  z-index: var(--z-sticky);
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -410,24 +480,42 @@
     transform var(--duration-fast) var(--ease-out-soft);
 }
 
+.md-preview__zoom,
+.md-preview__close {
+  position: relative;
+}
+
+.md-preview__zoom {
+  display: flex;
+  width: auto;
+  min-width: 2.75rem;
+  padding: 0 0.75rem;
+  gap: 0.5rem;
+}
+
+.md-preview__zoom-level {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.md-preview__zoom:hover,
 .md-preview__close:hover,
 .md-preview__nav:hover {
   border-color: var(--media-preview-button-border);
   background: var(--media-preview-button-border);
 }
 
+.md-preview__zoom:focus-visible,
 .md-preview__close:focus-visible,
 .md-preview__nav:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-paper);
   outline-offset: 2px;
 }
 
-.md-preview__close {
-  top: max(1rem, env(safe-area-inset-top, 0px));
-  right: max(1rem, env(safe-area-inset-right, 0px));
-}
-
 .md-preview__nav {
+  position: fixed;
+  z-index: var(--z-sticky);
   top: 50%;
   transform: translateY(-50%);
 }
@@ -492,8 +580,10 @@
 
   .md-gallery__dot,
   .md-gallery__nav,
+  .md-preview__zoom,
   .md-preview__close,
-  .md-preview__nav {
+  .md-preview__nav,
+  .md-preview__image {
     transition: none;
   }
 }
