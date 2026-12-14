@@ -78,6 +78,10 @@
   /* 衬线只用于首屏身份名（HeroSection）。全站标题一律无衬线。 */
   --font-serif:
     'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, 'Times New Roman', serif;
+  /* 只用于文章正文与首页摘要；标题、界面和日记继续沿用各自字体。 */
+  --font-reading:
+    'Zhuque Fangsong', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia,
+    'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   /* 代码专用栈：自托管 JetBrains Mono 打头（带连字，字形为代码优化），CJK 回退到
      与正文同一套自托管 Noto Sans SC —— 等宽栈里没有中文字形，代码里的中文注释

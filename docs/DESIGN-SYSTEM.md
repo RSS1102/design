@@ -297,23 +297,27 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | Token                  | 首选            | CJK 回退                                                                  | 拉丁回退                                                           | 关键字       |
 | ---------------------- | --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------ |
 | `--font-serif`（身份名） | `Noto Serif SC` | `Source Han Serif SC` → `Songti SC`（macOS）→ `SimSun`（Windows）         | `Georgia` → `Times New Roman`                                      | `serif`      |
-| `--font-sans`（正文与标题）  | `Noto Sans SC`  | `PingFang SC`（macOS）→ `Hiragino Sans GB` → `Microsoft YaHei`（Windows） | `ui-sans-serif`、`-apple-system`、`Segoe UI`                       | `sans-serif` |
+| `--font-sans`（界面、标题、非文章正文）  | `Noto Sans SC`  | `PingFang SC`（macOS）→ `Hiragino Sans GB` → `Microsoft YaHei`（Windows） | `ui-sans-serif`、`-apple-system`、`Segoe UI`                       | `sans-serif` |
+| `--font-reading`（文章正文、首页作者摘要） | `Zhuque Fangsong` | `Noto Serif SC` → `Source Han Serif SC` → `Songti SC` → `SimSun` | `Georgia` → `Times New Roman` | `serif` |
 | `--font-code`（代码内容族） | `JetBrains Mono` | `Noto Sans SC`（代码里的中文注释/字符串，与正文同一套自托管字体）        | `ui-monospace`、`SFMono-Regular`、`SF Mono`、`Menlo`、`Consolas`   | `monospace`  |
 | `--font-mono`（装饰等宽族）  | `ui-monospace`  | —                                                                         | `SFMono-Regular`、`SF Mono`、`Menlo`、`Consolas`                   | `monospace`  |
 
 **字体来源与策略**（自托管）：
 
-- 中文正文/UI/标题用 **Noto Sans SC**（可变 100–900），首屏身份名与引用用 **Noto Serif SC**（可变 200–900）。二者均为 **SIL Open Font License 1.1**。
-- 字体文件来自 Google Fonts 官方 CSS 接口分发的 WOFF2 切片，抓取后随仓库托管；**运行期不产生第三方字体请求**。
-- 使用官方 **101 片 `unicode-range` 子集**，`unicode-range` 原样保留、不手工改写。
+- UI/标题、日记与自定义页正文用 **Noto Sans SC**（可变 100–900），首屏身份名与非文章引用用 **Noto Serif SC**（可变 200–900）。二者均为 **SIL Open Font License 1.1**。
+- **文章正文与首页作者摘要**使用 `--font-reading`（朱雀仿宋 Regular），文章通过 `.prose--article` 显式启用，引用随正文使用阅读字体。标题、表格、图注、卡片与交互标题、代码、公式保留各自专用字体；正文 `strong` 使用无衬线 600，避免合成仿宋粗体。首页 `ArticleRow minimal` 在标题与日期下显示一行真实 `summary`，空摘要不占位，不用截断正文冒充摘要。
+- 朱雀采用官方 **v0.212 预览测试版**，仅静态 Regular；许可随 `src/assets/fonts/LICENSE-OFL-ZhuqueFangsong.txt` 分发。上游仍处于测试阶段，缺字与加载失败回退到 Noto Serif SC。`reading-fonts.css` 只声明字体，不替换全站 `--font-serif`。
+- 朱雀 WOFF2 由 `scripts/subset-zhuque-font.py` 离线生成：先校验官方 ZIP 的 SHA-256，以 Noto Sans 分片作为分组配方，与朱雀真实 cmap 取交集并补齐余下字符；互不重叠的 `unicode-range` 只声明实际收录码位。来源、文件字节数与哈希见 `zhuque-fangsong/manifest.json`。不预加载全部字体，无运行期或构建期第三方字体请求。
+- Noto 字体文件来自 Google Fonts 官方 CSS 接口分发的 WOFF2 切片，抓取后随仓库托管；**运行期不产生第三方字体请求**。
+- Noto 使用官方 **101 片 `unicode-range` 子集**，`unicode-range` 原样保留、不手工改写。
 - `--font-mono` 不参与中文本地化，等宽仍是系统栈。**`--font-mono` 里没有 `'JetBrains Mono'`**：该名字曾出现在栈里，但它是自托管注册的族名，导致「装饰场景的拉丁字符实际命中自托管字体、文档却声称系统栈」的静默漂移——已删名，两栈自此同名不同族、从栈名即可读出分工（0.7 定案，见 `docs/MARKDOWN-STYLE.md` §2）。
 - **一切承载代码 / 键位内容的等宽走 `--font-code`**：自托管 **JetBrains Mono**（可变 100–800，仅 latin + latin-ext 两个官方切片，约 55 KB），CJK 回退到 `Noto Sans SC`——等宽栈里没有中文字形，代码里的中文若只靠 `monospace` 会掉到系统字体，与周围等宽英文不是同一套字形。服务对象：围栏代码块四处（正文 / 行号 / 文件名 / 语言标识）与**行内 `code`、`kbd`、`.katex-error`**。`@font-face` 声明在**手工维护**的 `code-fonts.css`（不参与 `fonts.css` 的生成流程，原因见该文件头注释）。
 - `--font-code` 与 `--font-mono` 的分工与覆盖范围见 §14.13。
-- 职责分离：**`fonts.css` / `code-fonts.css` 只声明 `@font-face`**，**`tokens.css` 只定义语义字体栈**。
+- 职责分离：**`fonts.css` / `code-fonts.css` / `reading-fonts.css` 只声明 `@font-face`**，**`tokens.css` 只定义语义字体栈**。
 
 规则：
 
-- **标题无衬线、正文无衬线**；衬线只出现在首屏身份名、`.prose blockquote` 与友链明信片。
+- **标题与界面无衬线**；文章正文及首页作者摘要使用朱雀仿宋，日记与自定义页正文保持无衬线。首屏身份名与友链明信片继续使用原衬线栈。
 - 标题字重统一 **600**（`globals.css` 的 h1–h6 与 `.prose` 标题），层级靠字号与颜色，不靠加粗。
 - 中文标题不额外加字距；大标题的负字距全部来自 `--text-*--letter-spacing`。
 - **标题字号与行高必须成对消费**：`text-pageheading` / `text-headline` 同时给出 font-size、line-height、letter-spacing，禁止 `text-[calc(...)] leading-[...]` 自算组合。
@@ -596,11 +600,11 @@ Frost 的去向：`--color-frost` 不再以 RGB 三元组形式服务玻璃 tint
 
 > 本节与 `prose.css` / `containers.css` 现行实现同步（2026-12-08，随 0.7 Markdown 样式规范落地）；Markdown 域的完整规范与定案记录见 `docs/MARKDOWN-STYLE.md`，Token 值以 `tokens.css` 为准。
 
-- 正文 `.prose`：`--font-sans` + `--text-body`（16px）/ lh 1.7（`--text-body--line-height`）+ `letter-spacing: var(--tracking-normal)`（= 0）；全断点统一，窄屏不压字号。（0.8 定案：17px/1.75 收到 16px/1.7，对齐 Shiro 紧凑感。）
-- 标题：`.prose :is(h1–h6)` 一律 `--font-sans` + 600 + `--text-heading` + `text-wrap: balance`，衬线只出现在 `.prose blockquote`。`h1` = `--text-title`、`h2` = `--text-h2`（上方 `--prose-gap-section`；上方装饰虚线已删，分节交给留白与字号）、`h3` = `--text-h3` + 自身伴生行高 `--text-h3--line-height`（1.5）、`h4` = `1rem` / 600（0.8 起与正文 16px/400 同字号，靠 600 字重区分）；渲染器把 h5/h6 钳到 h4，CSS 对 h5/h6 兜底同 h4。标题锚点定位 `scroll-margin-top` 由导航 Token 派生：`calc(var(--nav-topbar-height) + var(--space-6))`。
+- 正文 `.prose`：默认 `--font-sans`，文章 `.prose--article` 改用 `--font-reading` + `--text-body`（16px）/ lh 1.7（`--text-body--line-height`）+ `letter-spacing: var(--tracking-normal)`（= 0）；全断点统一，窄屏不压字号。（0.8 定案：17px/1.75 收到 16px/1.7，对齐 Shiro 紧凑感。）
+- 标题：`.prose :is(h1–h6)` 一律 `--font-sans` + 600 + `--text-heading` + `text-wrap: balance`，文章正文的阅读字体不改变标题族。`h1` = `--text-title`、`h2` = `--text-h2`（上方 `--prose-gap-section`；上方装饰虚线已删，分节交给留白与字号）、`h3` = `--text-h3` + 自身伴生行高 `--text-h3--line-height`（1.5）、`h4` = `1rem` / 600（0.8 起与正文 16px/400 同字号，靠 600 字重区分）；渲染器把 h5/h6 钳到 h4，CSS 对 h5/h6 兜底同 h4。标题锚点定位 `scroll-margin-top` 由导航 Token 派生：`calc(var(--nav-topbar-height) + var(--space-6))`。
 - 块级间距走 `.prose` 作用域的四档阶 `--prose-gap-tight`（0.5em）/ `--prose-gap`（1.35em）/ `--prose-gap-wide`（1.9em）/ `--prose-gap-section`（2.6em），首尾块贴边。已登记例外：`hr` 3em、h2 后首个内容块 1.12em、窄屏（`<40rem`）h2 上方 2.1em、`.footnotes` 上方 3.5em。
 - 链接：**颜色继承正文**，靠下划线识别 —— 静置 `text-decoration-color: --accent`、1px、offset 0.22em；hover 升 `--accent-strong`，加粗改为**背景线从左向右生长**（`background-size 0→100%`，纯 CSS），替代 thickness 跳变；`prefers-reduced-motion` 下降级为直接变粗。对比度论证与实测值见 §14.3。
-- 引用：左竖线 2px `--accent-soft` 归 `prose.css` 直接以 `border-left` 实现（已退出 `globals.css` 的 `rounded-rule-left` 体系，端点不做圆角）+ `--text-secondary` + `--font-serif` + `font-style: normal`（中文斜体难读）+ lh 1.7；正文字号不放大（1em），层级靠衬线、颜色与左线表达。
+- 引用：左竖线 2px `--accent-soft` 归 `prose.css` 直接以 `border-left` 实现（已退出 `globals.css` 的 `rounded-rule-left` 体系，端点不做圆角）+ `--text-secondary` + `--font-serif`（文章作用域改用 `--font-reading`）+ `font-style: normal`（中文斜体难读）+ lh 1.7；正文字号不放大（1em），层级靠衬线、颜色与左线表达。
 - 列表：`ul` 用 4px 圆点 `::before`，色为 `--accent-soft`；`ol > li::marker` 用 `--text-secondary` + `--font-mono`（装饰族）+ 0.85em；`li` 的唯一子元素是单个段落时该 `p` 行内化（`display: inline`），不产生额外块距。
 - 行内代码与 kbd：统一 `--font-code`（自托管 JetBrains Mono，与围栏代码块同字形）+ `--text-code`（14px 固定值，不用 em 相对缩放）+ `--code-surface` 底 + `overflow-wrap: anywhere`；kbd 额外保留控件拟态描边（下边 2px）——kbd 是「按键」的拟物、code 是「内容」。
 - 围栏代码块：**是一个独立组件，不再由 `prose.css` 画外壳**。服务端一次产出 `.code-block`（标题栏 + 行号槽 + 滚动区 + 原样 Shiki `<pre>`），外观全在 `code-block.css`；`prose.css` 只保留「作者手写裸 `<pre>`」的兜底，且显式排除卡片内部与 `.mermaid-block`，避免同一属性两处定义。行高、字号、内边距、`white-space` 的取舍与三条硬约束写在 `code-block.css` 顶部注释里。**代码正文 / 行号槽 / 文件名 / 语言标识 / 行内 code / kbd 统一用 `--font-code`**（自托管 JetBrains Mono），覆盖范围见 §14.13。

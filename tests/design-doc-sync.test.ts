@@ -313,7 +313,7 @@ describe('文档 §5：排版', () => {
 
   it('字体栈表：首选即源码第一项，回退名逐个存在，不做整串比对', () => {
     const fontRows = tableRows(sec['5.2'] ?? '').filter((row) => /^--font-/.test(plain(row[0])))
-    expect(fontRows.length).toBe(4)
+    expect(fontRows.length).toBe(5)
 
     const problems: string[] = []
     for (const [tokenCell, first, cjk, latin, keyword] of fontRows) {

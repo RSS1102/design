@@ -14,7 +14,7 @@ interface ArticleRowProps {
   /** 无日期栏的紧凑行（首页侧栏） */
   compact?: boolean
   /**
-   * 首页单列索引行：只留标题 + 日期，去掉分类/标签/阅读数/摘要。
+   * 首页单列索引行：标题 + 日期，下方按需显示作者摘要；不出分类/标签/阅读数。
    * ≥sm 日期贴右缘、与标题同基线（账目式索引）；<sm 日期落到标题下方。
    * 行间距交给首页列表的 gap 统一节奏。
    */
@@ -52,22 +52,32 @@ export function ArticleRow({
 }: ArticleRowProps) {
   const href = articlePath(article.category?.slug, article.slug)
 
-  /* ── minimal 模式：首页单列索引行，只有标题 + 日期 ────────────── */
+  /* ── minimal 模式：首页索引，作者摘要与文章正文使用同一阅读字体 ── */
   if (minimal) {
     return (
-      <article className="article-row group flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-        <h3 className="text-rowtitle min-w-0 font-sans text-[var(--text-heading)]">
-          {href ? (
-            <Link href={href} className="article-row__title-link link-quiet">
-              {article.title}
-            </Link>
-          ) : (
-            <span>{article.title}</span>
-          )}
-        </h3>
-        <p className="meta shrink-0 transition-colors duration-[var(--duration-fast)] group-hover:text-[var(--text-secondary)]">
-          <time dateTime={article.createdAt}>{formatCompact(article.createdAt, timeZone)}</time>
-        </p>
+      <article className="article-row group">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+          <h3 className="text-rowtitle min-w-0 font-sans text-[var(--text-heading)]">
+            {href ? (
+              <Link href={href} className="article-row__title-link link-quiet">
+                {article.title}
+              </Link>
+            ) : (
+              <span>{article.title}</span>
+            )}
+          </h3>
+          <p className="meta shrink-0 transition-colors duration-[var(--duration-fast)] group-hover:text-[var(--text-secondary)]">
+            <time dateTime={article.createdAt}>{formatCompact(article.createdAt, timeZone)}</time>
+          </p>
+        </div>
+        {article.summary?.trim() ? (
+          <p
+            data-excerpt="summary"
+            className="font-reading text-small mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
+          >
+            {article.summary}
+          </p>
+        ) : null}
       </article>
     )
   }
