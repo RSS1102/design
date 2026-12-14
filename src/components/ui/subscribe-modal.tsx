@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useId, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { SubscribeType } from '@/lib/api/contracts/v2/interaction'
 import type { SubscribeChannel } from '@/features/interactions'
@@ -110,16 +110,18 @@ export function SubscribeModal({
    * 唯一的差异是关闭按钮：手机托盘由把手收起（`SheetHandle`），
    * 头部不再挂一个悬在右上角的「×」。
    */
-  const content = (showClose: boolean) => (
-    <>
-      <DialogHeader
-        titleId={titleId}
-        title={t(locale, 'subscribe.heading')}
-        closeLabel={t(locale, 'subscribe.close')}
-        onClose={onClose}
-        showClose={showClose}
-      />
+  const header = (showClose: boolean) => (
+    <DialogHeader
+      titleId={titleId}
+      title={t(locale, 'subscribe.heading')}
+      closeLabel={t(locale, 'subscribe.close')}
+      onClose={onClose}
+      showClose={showClose}
+    />
+  )
 
+  const body: ReactNode = (
+    <>
       {/* 内容区：唯一的滚动区。排布照 Shiro 的 SubscribeModal——
           统一 gap 的单列表单流，按钮落在末尾右下角 */}
       <div className="folio-dialog__body subscribe-modal__body">
@@ -231,8 +233,14 @@ export function SubscribeModal({
       className="subscribe-modal"
       sheetClassName="subscribe-modal"
       sheetHandleLabel={t(locale, 'subscribe.close')}
+      sheetTopContent={header(false)}
     >
-      {({ showClose }) => content(showClose)}
+      {({ showClose }) => (
+        <>
+          {showClose ? header(true) : null}
+          {body}
+        </>
+      )}
     </ResponsiveDialog>
   )
 }

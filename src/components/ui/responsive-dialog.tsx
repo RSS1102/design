@@ -33,6 +33,11 @@ export interface ResponsiveDialogProps {
   /** 面板可访问名称来源：调用方渲染的标题 id */
   labelledBy: string
   onClose: () => void
+  /**
+   * 手机托盘里放进拖动区的顶部内容（`DialogHeader`）。桌面由 `children`
+   * 提供同一份头部；托盘要把它挪进 `SheetHandle` 才能连标题一起拖。
+   */
+  sheetTopContent?: ReactNode
   /** 渲染内容：`showClose` 决定头部要不要带关闭按钮 */
   children: (context: ResponsiveDialogRenderContext) => ReactNode
   /** 桌面面板宽度档：sm 26rem / md 34rem / lg 46rem。默认 md */
@@ -53,6 +58,7 @@ export function ResponsiveDialog({
   open,
   labelledBy,
   onClose,
+  sheetTopContent,
   children,
   size = 'md',
   variant = 'modal',
@@ -140,8 +146,10 @@ export function ResponsiveDialog({
           aria-labelledby={labelledBy}
           tabIndex={-1}
         >
-          {/* 手机上的收起动作只有把手：往下拖过 96px 或点一下 */}
-          <SheetHandle panelRef={trayPanelRef} onDismiss={onClose} label={sheetHandleLabel} />
+          {/* 手机上的收起动作在顶部拖动区（把手 + 标题）：往下拖过 96px 或点把手 */}
+          <SheetHandle panelRef={trayPanelRef} onDismiss={onClose} label={sheetHandleLabel}>
+            {sheetTopContent}
+          </SheetHandle>
           {children({ showClose: false })}
         </BottomSheet>
       </>,

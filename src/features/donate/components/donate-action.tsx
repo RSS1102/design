@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { BottomSheet } from '@/components/ui/bottom-sheet'
+import { SheetHandle } from '@/components/ui/sheet-handle'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
 import { cn } from '@/lib/utils/cn'
@@ -360,23 +361,31 @@ export function DonateAction({
                 }}
               >
                 <section className="donate-layer__panel donate-layer__panel--sheet">
-                  <header className="donate-layer__head">
-                    <div>
-                      <h2 id={titleId} className="donate-layer__title">
-                        {label}
-                      </h2>
-                      <p className="donate-layer__hint">{t(locale, 'donate.scanHint')}</p>
-                    </div>
-                    <button
-                      ref={closeRef}
-                      type="button"
-                      className="donate-layer__close"
-                      aria-label={t(locale, 'donate.close')}
-                      onClick={close}
-                    >
-                      <i className={cn('i-mingcute-close-line')} />
-                    </button>
-                  </header>
+                  {/* 顶部拖动区：向下拖过阈值收起，点把手也收起；标题栏一并可拖，
+                      但 close 按钮的点按不会借拖动误关（点按关闭只在把手上）。 */}
+                  <SheetHandle
+                    panelRef={panelRef}
+                    onDismiss={close}
+                    label={t(locale, 'action.close')}
+                  >
+                    <header className="donate-layer__head">
+                      <div>
+                        <h2 id={titleId} className="donate-layer__title">
+                          {label}
+                        </h2>
+                        <p className="donate-layer__hint">{t(locale, 'donate.scanHint')}</p>
+                      </div>
+                      <button
+                        ref={closeRef}
+                        type="button"
+                        className="donate-layer__close"
+                        aria-label={t(locale, 'donate.close')}
+                        onClick={close}
+                      >
+                        <i className={cn('i-mingcute-close-line')} />
+                      </button>
+                    </header>
+                  </SheetHandle>
                   {qrcodeList}
                 </section>
               </BottomSheet>

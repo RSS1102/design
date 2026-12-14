@@ -13,9 +13,17 @@
  */
 
 /*
- * 把手：托盘唯一的手势区。往下拖过阈值收起，直接点一下也收起。
- * `touch-action: none` 只写在它身上——托盘里的列表照常滚动。
- * 手势与阈值在 `ui/sheet-handle.tsx`，这里只管形状。
+ * 拖动关闭区：托盘顶部的非滚动区（把手 + 标题栏）。
+ * 往下拖过阈值收起；`touch-action: none` 只写在这一层——托盘里的列表照常滚动。
+ * 手势逻辑在 `ui/sheet-handle.tsx`，这里只管形状与命中范围。
+ */
+.sheet-drag-zone {
+  flex: none;
+  touch-action: none;
+}
+
+/*
+ * 把手按钮：这块区域里只负责「点一下收起」，拖拽事件冒泡到外层拖动区。
  */
 .sheet-handle {
   display: flex;
@@ -29,7 +37,6 @@
   border: 0;
   background-color: transparent;
   cursor: grab;
-  touch-action: none;
 }
 
 .sheet-handle:active {

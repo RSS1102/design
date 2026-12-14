@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { DialogHeader } from '@/components/ui/dialog'
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { iconClass } from '@/components/ui/icons'
@@ -327,16 +327,18 @@ function ApplicationDialog({
    * 版式不动——头部与内容区都是 Dialog 原语的结构件，两套壳都能装；
    * 手机上收起交给把手，头部不挂关闭按钮。
    */
-  const content = (showClose: boolean) => (
-    <>
-      <DialogHeader
-        titleId={titleId}
-        title={t(locale, 'friends.applyModalTitle')}
-        closeLabel={t(locale, 'friends.applyClose')}
-        onClose={onClose}
-        showClose={showClose}
-      />
+  const header = (showClose: boolean) => (
+    <DialogHeader
+      titleId={titleId}
+      title={t(locale, 'friends.applyModalTitle')}
+      closeLabel={t(locale, 'friends.applyClose')}
+      onClose={onClose}
+      showClose={showClose}
+    />
+  )
 
+  const body: ReactNode = (
+    <>
       <div className="folio-dialog__body">
         <form onSubmit={onSubmit}>
           <fieldset className="friend-application__fields" disabled={sent}>
@@ -452,8 +454,14 @@ function ApplicationDialog({
       returnFocusRef={returnFocusRef}
       size="md"
       sheetHandleLabel={t(locale, 'friends.applyClose')}
+      sheetTopContent={header(false)}
     >
-      {({ showClose }) => content(showClose)}
+      {({ showClose }) => (
+        <>
+          {showClose ? header(true) : null}
+          {body}
+        </>
+      )}
     </ResponsiveDialog>
   )
 }
