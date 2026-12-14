@@ -22,6 +22,7 @@ import type { MessageKey } from '@/lib/i18n/dictionary'
 import { useTocItems } from '@/lib/reading/use-toc'
 import { OPEN_SEARCH_EVENT } from '@/lib/search-events'
 import { CoverImage } from '@/components/ui/cover-image'
+import { ICON } from '@/components/ui/icons'
 import { TocList } from '@/components/ui/toc-list'
 import { SearchPanel } from './search-panel'
 import { SiteNavMenu } from './site-nav-menu'
@@ -543,13 +544,13 @@ export function SiteHeaderClient({
             </nav>
 
             {/*
-              右侧动作区：分隔线 + 菜单按钮。
+              右侧动作区：只有菜单按钮。
+              四段胶囊里「头像 / 文章 / 日记 / 更多」是平级入口，中间不再画分隔线
+              —— 那条线会把托盘键孤立成「另一类控件」，而它现在只是最后一格。
               单独成组是为了让桌面端能把「身份与入口」和「菜单」分别贴在
               卡片两端（space-between），不必为此改动快捷栏的 DOM。
             */}
             <div className="nav-actions">
-              <span aria-hidden="true" className="nav-rule" />
-
               <button
                 ref={triggerRef}
                 type="button"
@@ -565,14 +566,17 @@ export function SiteHeaderClient({
                   else openMenu(event.detail === 0)
                 }}
               >
-                <span
+                {/*
+                  图标换成语义化的「分类 / 各类内容」而不是手写两道横线：
+                  两横线的 morph 动画（收成叉）确实漂亮，但它读起来更像
+                  「收起侧栏」而不是「打开托盘」。展开后换成关闭图标，
+                  状态反馈保留；图标字体做不了 transform 变形，动画因此
+                  退到 180ms 的淡入淡出（见 .nav-menu-icon 的 transition）。
+                */}
+                <i
                   aria-hidden="true"
-                  className="nav-menu-glyph"
-                  data-open={open ? 'true' : undefined}
-                >
-                  <span />
-                  <span />
-                </span>
+                  className={cn('nav-menu-icon', open ? ICON.menuOpen : ICON.menu)}
+                />
               </button>
             </div>
           </div>

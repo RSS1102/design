@@ -646,23 +646,13 @@
   color: var(--nav-ink-strong);
 }
 
-/* 右侧动作区：分隔线 + 菜单按钮。桌面（≥48rem）整块收起，见下方断点规则 */
+/* 右侧动作区：只有菜单按钮。桌面（≥48rem）整块收起，见下方断点规则 */
 .nav-actions {
   position: relative;
   z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   gap: 0.125rem;
-}
-
-.nav-rule {
-  position: relative;
-  z-index: var(--z-sticky);
-  width: 1px;
-  height: 1.25rem;
-  margin-inline: 0.15rem;
-  border-radius: var(--radius-full);
-  background-color: var(--nav-divider);
 }
 
 /* 快捷导航项：用底部短线标记悬停与当前页，不铺按钮底色。 */
@@ -874,32 +864,26 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* 菜单图标：两道横线收成叉。只有 200ms 的两段 transform，
-   没有持续旋转、没有整页缩放。 */
-.nav-menu-glyph {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.nav-menu-glyph > span {
+/*
+ * 菜单图标：语义化的「分类」图标（收起）→ 关闭图标（展开）。
+ *
+ * 换掉手写两横线是因为它读起来更像「收起侧栏」；两横线的 morph 收叉
+ * 动画很好看，但图标字体做不了 transform 变形，所以状态反馈改成
+ * 图标切换 + 一次 180ms 的轻微缩放淡入（与 --duration-base 同档）。
+ * 尺寸 1.15rem 比旧 glyph 稍大：classify 是分块图形，视觉重量比
+ * 两道细横线轻，同等尺寸下会显得偏小。
+ */
+.nav-menu-icon {
   display: block;
-  width: 100%;
-  height: 1.5px;
-  border-radius: var(--radius-xs);
-  background-color: currentColor;
-  transition: transform var(--duration-base) var(--ease-out-soft);
+  width: 1.15rem;
+  height: 1.15rem;
+  transition:
+    transform var(--duration-base) var(--ease-out-soft),
+    opacity var(--duration-base) var(--ease-out-soft);
 }
 
-.nav-menu-glyph[data-open='true'] > span:first-child {
-  transform: translateY(3.25px) rotate(45deg);
-}
-
-.nav-menu-glyph[data-open='true'] > span:last-child {
-  transform: translateY(-3.25px) rotate(-45deg);
+.nav-menu-trigger[data-open='true'] .nav-menu-icon {
+  transform: scale(0.92);
 }
 
 /* ── 移动端 Dock：App 式圆润悬浮胶囊 ─────────────────────────────
@@ -930,12 +914,12 @@
   }
 
   /*
-   * 胶囊是四段式：头像 | 文章 | 日记 | 关闭。
+   * 胶囊是四段式：头像 | 文章 | 日记 | 更多（托盘）。
    *
-   * 用显式轨道而不是 gap + padding 拼出来：头像与关闭各 2.75rem（同一热区高度），
-   * 中间两个导航段等宽 4.75rem，分隔线自己占 1px、两侧各 8px。
-   * 44 + 76 + 76 + 8 + 1 + 8 + 44 = 257，加左右 16px 内边距正好 289px
-   * ——宽度与改动前一致，内部却有了确定的四段。
+   * 用显式轨道而不是 gap + padding 拼出来：头像与托盘键各 2.75rem（同一
+   * 热区高度），中间两个导航段等宽 4.75rem。
+   * 44 + 76 + 76 + 44 = 240，加左右 16px 内边距正好 272px；比
+   * 带分隔线的旧版（289px）窄了 17px——去掉的是 17px 的线宽与两侧留白。
    * 段宽固定意味着文字严格居中，选中底色也严格落在自己那一段里，
    * 不会再出现「左边挤一条缝、右边空一截」的偏心。
    */
@@ -989,18 +973,11 @@
     text-align: center;
   }
 
-  /* 关闭区：分隔线 + 44px 热区，网格而不是靠 gap 撑 */
+  /* 托盘键：只有 44px 热区，不再挂分隔线——四格都是平级入口 */
   .nav-actions {
     display: grid;
-    grid-template-columns: var(--border-hairline) 2.75rem;
-    column-gap: 0.5rem;
+    grid-template-columns: 2.75rem;
     align-items: center;
-    margin-inline-start: 0.5rem;
-  }
-
-  .nav-rule {
-    height: 1.5rem;
-    margin-inline: 0;
   }
 
   .nav-menu-trigger {
@@ -1008,11 +985,11 @@
     height: 2.75rem;
   }
 
-  /* 横线加宽到 24px：菜单键的视觉重心与头像图（32px）平衡，
-     左右两端的边缘余空也接近对称（22px / 24px） */
-  .nav-menu-glyph {
+  /* 图标在 44px 热区里放大到 24px：分块图形在触屏上要够大才点得准，
+     与头像图（32px）的比例也才不显得虚 */
+  .nav-menu-icon {
     width: 1.5rem;
-    height: 1.25rem;
+    height: 1.5rem;
   }
 
   /* 触屏没有悬停：激活态用全圆浅靛胶囊底 + 强调色文字，
@@ -1058,11 +1035,6 @@
 
   .nav-actions {
     display: none;
-  }
-
-  .nav-rule {
-    height: 1.25rem;
-    margin-inline: 0.1rem;
   }
 
   .nav-menu-trigger {

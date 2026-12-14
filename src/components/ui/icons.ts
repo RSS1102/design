@@ -90,6 +90,10 @@ export const ICON = {
   commentError: 'i-mingcute-message-circle-x-line',
   /** 评论区禁评：站点关闭评论或不接受匿名 */
   commentLocked: 'i-mingcute-message-square-lock-line',
+  /** 手机托盘入口（收起态）：分类 / 各类内容的汇聚 */
+  menu: 'i-mingcute-classify-2-line',
+  /** 手机托盘入口（展开态）：收起托盘 */
+  menuOpen: 'i-mingcute-close-line',
 } as const
 
 export type IconSemantic = keyof typeof ICON
