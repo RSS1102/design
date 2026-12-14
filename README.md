@@ -2,15 +2,19 @@
 
 实验性质的 Mix-space 前端主题，暂名 Design
 
-使用 [Mix-Space](https://github.com/mx-space/) Core（12.x）API v2 进行开发，未来会更新到 v3，目前只是为了快速实现利用现有资产使用 v2。
+> 目标是实现一个现代化均衡的博客个人空间与阅读新体验
+
+Design 使用 [Mix-Space](https://github.com/mx-space/) Core（12.x）API v2 进行开发，未来会更新到 v3，目前只是为了快速实现利用现有资产使用 v2。
 
 借鉴使用:
 
-- [Shiro](https://github.com/Innei/Shiro)
+- [Shiro](https://github.com/Innei/Shiro) / [Yohaku](https://github.com/Innei/Yohaku)
 - [kami](https://github.com/mx-space/kami)
 - [mx-starter](https://github.com/miaoermua/mx-starter)
 
-支持 Mix-space [Markdown 扩展](https://shiro.innei.in/#/markdown),翻译，搜索，评论，友链……
+支持 Mix-space [Markdown 扩展(部分)](https://shiro.innei.in/#/markdown),翻译，搜索，评论，友链，一言，项目，点赞，订阅……
+
+与传统 mx 前端不同的是，没有时间线这个概念取而代之是探索，将分类，标签，时间线聚合在一起。
 
 ## 技术栈
 
