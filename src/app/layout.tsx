@@ -13,6 +13,8 @@ import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { CustomCssLinks } from '@/components/layout/custom-css-links'
 import { SocialIconStylesheets } from '@/components/layout/social-icon-stylesheets'
+import { AmbientLayer } from '@/components/decoration/ambient-layer'
+import { BackgroundDecoration } from '@/components/decoration/background-decoration'
 import { ImageViewer } from '@/components/markdown/image-preview'
 import { RealtimeRuntime } from '@/components/realtime/realtime-runtime'
 import { DevtoolNotice } from '@/components/ui/devtool-notice'
@@ -128,6 +130,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SocialIconStylesheets social={theme.social} />
 
           <div className="site-shell flex min-h-dvh flex-col">
+            {/*
+              页面装饰（`theme.decoration`）：两个平级、独立启用的层，都默认关闭。
+                - background：静态插画，z-index -2，纯 CSS，无客户端 JS
+                - ambient：动态粒子，z-index -1，Canvas + rAF
+              作为 shell 的前两个子元素、负 z-index，画在「body 纸色背景之上、
+              正文与交互层之下」（.site-shell 自身是层叠上下文，见本文件下方通知层注释）。
+            */}
+            {theme.decoration.background.enabled ? (
+              <BackgroundDecoration {...theme.decoration.background} />
+            ) : null}
+            {theme.decoration.ambient.enabled && theme.decoration.ambient.effect ? (
+              <AmbientLayer effect={theme.decoration.ambient.effect} />
+            ) : null}
+
             <SiteHeader identity={identity} />
 
             {identity ? null : (
