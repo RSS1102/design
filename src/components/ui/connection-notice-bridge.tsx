@@ -9,6 +9,9 @@
  * 状态胶囊已删除，这是连接状态唯一的视觉出口；文案按 kind 从 `status.*`
  * 字典取（api 失败也经此桥发一条内容层 warning，恢复时静默归位）。
  * 语言切换时桥随 effect 重建，相位按当前快照重判，不会补发。
+ *
+ * `dismiss` 注入通知队列的移除能力：恢复时桥用它撤掉本次故障那条提示，
+ * 让「连接已恢复」顶替而不是与断线提示并存。
  */
 
 import { useEffect } from 'react'
@@ -28,6 +31,7 @@ export function ConnectionNoticeBridge({ locale = DEFAULT_LOCALE }: ConnectionNo
       subscribe: statusStore.subscribe,
       getSnapshot: statusStore.getSnapshot,
       notify: notificationStore.notify,
+      dismiss: notificationStore.dismiss,
       copy: {
         offline: { level: 'error', title: t(locale, 'status.offline') },
         realtime: { level: 'warning', title: t(locale, 'status.realtime') },
