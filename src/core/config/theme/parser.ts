@@ -7,6 +7,7 @@ import {
   safeSocialUrl,
 } from './social'
 import {
+  BACKGROUND_OPACITY_MAX,
   DONATE_LABEL_MAX,
   DONATE_NAME_MAX,
   DONATE_QRCODE_MAX,
@@ -30,8 +31,11 @@ import {
 } from './defaults'
 import type {
   FriendLinkVisibleState,
+  ThemeAmbient,
+  ThemeBackground,
   ThemeConfig,
   ThemeCustom,
+  ThemeDecoration,
   ThemeDonate,
   ThemeDonateQrcode,
   ThemeFooter,
@@ -547,6 +551,72 @@ export function parseFriends(value: unknown, fallback: ThemeFriends): ThemeFrien
   }
 }
 
+/* ── decoration ─────────────────────────────────────────────── */
+
+/** 已知效果键（与 `src/components/decoration/effects` 注册表保持一致） */
+export const AMBIENT_EFFECT_IDS = ['snow', 'redPaper', 'maple', 'ginkgo'] as const
+
+/**
+ * 动态粒子配置解析。
+ *
+ * 默认关闭；`effect` 只接受注册表里的键名，未配置 / 空值 / 未注册的值
+ * 一律得到 `null`（渲染层什么都不画）——**不回退到某个已知效果**：
+ * 错误配置的正确行为是没有装饰，而不是用别的效果冒充。
+ * 效果注册表在客户端组件里，parser 这里只登记键名白名单——
+ * 新增效果时两边各加一行（见 components/decoration/effects/index.ts）。
+ */
+export function parseAmbient(value: unknown, fallback: ThemeAmbient): ThemeAmbient {
+  const source = record(value)
+  const effect = readString(source.effect)
+  return {
+    enabled: readBool(source.enabled, fallback.enabled),
+    effect: effect && (AMBIENT_EFFECT_IDS as readonly string[]).includes(effect) ? effect : null,
+  }
+}
+
+/**
+ * 背景插画地址校验：只接受 https 绝对地址。
+ *
+ * 比 `safeHttpUrl` 更严——装饰图走 CDN，不该有明文 http；
+ * `javascript:` / `data:` / 协议相对地址一律拒绝。
+ */
+export function safeBackgroundImageUrl(value: unknown): string | null {
+  const url = safeHttpUrl(value)
+  return url && url.startsWith('https://') ? url : null
+}
+
+/**
+ * 背景插画配置解析。
+ *
+ * 默认关闭；地址非法时 `image` 为 `null`（不输出 DOM），
+ * `opacity` 钳制在 0–`BACKGROUND_OPACITY_MAX`，非法值回退默认。
+ */
+export function parseBackground(value: unknown, fallback: ThemeBackground): ThemeBackground {
+  const source = record(value)
+  const opacity = typeof source.opacity === 'number' && Number.isFinite(source.opacity)
+    ? Math.min(BACKGROUND_OPACITY_MAX, Math.max(0, source.opacity))
+    : fallback.opacity
+  return {
+    enabled: readBool(source.enabled, fallback.enabled),
+    image: safeBackgroundImageUrl(source.image),
+    opacity,
+  }
+}
+
+/**
+ * 页面装饰配置解析。
+ *
+ * `ambient` 与 `background` 各自独立解析、独立降级：一个配错不影响另一个，
+ * 也没有共享总开关。旧 snippet 没有 `decoration` 字段时两者都取默认关闭。
+ */
+export function parseDecoration(value: unknown, fallback: ThemeDecoration): ThemeDecoration {
+  const source = record(value)
+  return {
+    ambient: parseAmbient(source.ambient, fallback.ambient),
+    background: parseBackground(source.background, fallback.background),
+  }
+}
+
 /* ── 入口 ───────────────────────────────────────────────────── */
 
 /**
@@ -576,6 +646,7 @@ export function parseThemeConfig(
       // 默认关闭：只有显式 true 才生效
       enabled: readBool(record(input.bandevtool).enabled, false),
     },
+    decoration: parseDecoration(input.decoration, fallback.decoration),
   }
 }
 

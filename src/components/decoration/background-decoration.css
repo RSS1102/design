@@ -1,0 +1,38 @@
+/**
+ * 静态背景插画层（`components/decoration/background-decoration.tsx`）
+ *
+ * 只做三件事：把插画钉在右下角、保持原始比例、打印与窄屏隐藏。
+ * 颜色与层级都不走全局 token——它不属于站点设计系统，是可选装饰。
+ *
+ * 为什么不用 `cover`：参考实现（paugram）用 `center/cover`，窄视口上为了铺满
+ * 会把右下角主体放大甚至裁掉。这里以右下角为锚点、保持原比例，
+ * 允许被视口边缘自然裁切，插画不会为了适应手机而无限放大。
+ */
+
+.background-decoration {
+  position: fixed;
+  inset: 0;
+  /* z-index 由组件的 Tailwind class `z-[-2]` 给出，与 ambient canvas 的 `z-[-1]`
+     同构：装饰层的负层级不属于 --z-* 那套正数 UI 层级，故不占命名 token。
+     垫在 canvas 之下；负 z-index 在 .site-shell 的层叠上下文里画在最底层，
+     即 body 纸色背景之上、正文之下。 */
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  /* 高度上限 70vh / 720px，宽度按原图比例自适应 */
+  background-size: auto min(70vh, 720px);
+}
+
+/* 窄视口没有留给装饰的边栏，正文会直接压在插画上：直接隐藏 */
+@media (width < 40rem) {
+  .background-decoration {
+    display: none;
+  }
+}
+
+/* 打印只出内容，不出装饰 */
+@media print {
+  .background-decoration {
+    display: none !important;
+  }
+}

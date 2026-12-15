@@ -658,6 +658,12 @@ export const mockThemeSnippet: Record<string, unknown> = {
     ],
   },
   bandevtool: { enabled: false },
+  // 页面装饰：离线预览默认开启，方便本地验证。
+  // 只影响 mock 数据；生产默认值在 defaults.ts（两个子模块都关闭）。
+  decoration: {
+    ambient: { enabled: true, effect: 'snow' },
+    background: { enabled: false, image: null, opacity: 0.1 },
+  },
 }
 
 // ── Says ─────────────────────────────────────────────────────────

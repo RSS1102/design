@@ -256,6 +256,50 @@ export interface ThemeFriends {
   visibleStates: FriendLinkVisibleState[]
 }
 
+/**
+ * 页面装饰配置（`src/components/decoration`）。
+ *
+ * `ambient` 与 `background` 是两个**平级、独立启用**的子模块：
+ * 只共享配置归属，不共享开关语义，也不共享实现（Canvas 粒子 vs 纯 CSS 图片）。
+ * 刻意不设 `decoration.enabled` 总开关——关掉一个不能影响另一个。
+ */
+export interface ThemeDecoration {
+  ambient: ThemeAmbient
+  background: ThemeBackground
+}
+
+/**
+ * 动态环境粒子（`components/decoration/ambient-layer.tsx`）。
+ *
+ * 默认关闭：关闭时 layout 不挂载任何 Canvas 或客户端组件，零开销。
+ * `effect` 键名以效果注册表为准。
+ */
+export interface ThemeAmbient {
+  /** 显式 true 才挂载效果 */
+  enabled: boolean
+  /**
+   * 效果键（注册表键名）。未配置或值不在注册表里时为 `null`——
+   * 渲染层因此什么都不画，绝不猜测成某个「最接近」的效果：
+   * 站长配了尚未实现的效果时，正确行为是没有装饰，而不是用别的效果冒充。
+   */
+  effect: string | null
+}
+
+/**
+ * 静态背景插画（`components/decoration/background-decoration.tsx`）。
+ *
+ * 默认关闭。图片必须是**透明底** PNG / WebP（白底图会在低透明度下
+ * 浮出一块淡矩形），地址只接受 https。
+ */
+export interface ThemeBackground {
+  /** 显式 true 才输出背景层 */
+  enabled: boolean
+  /** 图片地址；非法或未配置时为 `null`，渲染层不输出 DOM */
+  image: string | null
+  /** 整体不透明度（0–0.35，parser 钳制）：超过上限就等于允许整页壁纸 */
+  opacity: number
+}
+
 export interface ThemeConfig {
   site: ThemeSite
   footer: ThemeFooter
@@ -265,6 +309,7 @@ export interface ThemeConfig {
   donate: ThemeDonate
   friends: ThemeFriends
   bandevtool: { enabled: boolean }
+  decoration: ThemeDecoration
 }
 
 /** Repository 的原始返回：配置对象 + 诊断信息 */

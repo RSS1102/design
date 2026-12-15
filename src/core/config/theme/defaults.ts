@@ -97,6 +97,16 @@ export const HERO_TEMPLATE_CLASS_MAX = 256
 /** Hero 描述文字长度上限 */
 export const HERO_DESCRIPTION_MAX = 256
 
+/** 背景插画默认不透明度：与参考实现一致，足够淡到只是「纸面上的一点墨色」 */
+export const DEFAULT_BACKGROUND_OPACITY = 0.1
+/**
+ * 背景插画不透明度上限。
+ *
+ * 超过这个值就不再是「角落点缀」而是整页壁纸，与 Folio 的克制方向相悖，
+ * 所以在 parser 里钳制而不是原样透出。
+ */
+export const BACKGROUND_OPACITY_MAX = 0.35
+
 /**
  * 友链页公告的长度上限（字符数，按 UTF-16 code unit 计）。
  *
@@ -150,6 +160,12 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
     visibleStates: [...DEFAULT_FRIEND_VISIBLE_STATES],
   },
   bandevtool: { enabled: false },
+  // 页面装饰默认全关：不配置时页面与引入前完全一致，不输出 Canvas / 图片层；
+  // ambient.effect 默认 null——没有配置就没有效果，不替站长做决定
+  decoration: {
+    ambient: { enabled: false, effect: null },
+    background: { enabled: false, image: null, opacity: DEFAULT_BACKGROUND_OPACITY },
+  },
 }
 
 /** 深拷贝默认值：避免调用方修改到共享常量 */

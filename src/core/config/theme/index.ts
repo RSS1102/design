@@ -21,6 +21,11 @@ export {
   parseFriendVisibleStates,
   parseFriends,
   parseHero,
+  parseAmbient,
+  parseBackground,
+  parseDecoration,
+  AMBIENT_EFFECT_IDS,
+  safeBackgroundImageUrl,
   parseThemeConfig,
   parseFooter,
   parseHomepage,
@@ -40,6 +45,7 @@ export {
   safeSocialUrl,
 } from './social'
 export {
+  BACKGROUND_OPACITY_MAX,
   CUSTOM_CSS_MAX_URLS,
   CUSTOM_CSS_URL_MAX_LENGTH,
   DEFAULT_FRIEND_VISIBLE_STATES,
@@ -72,6 +78,9 @@ export {
 } from './defaults'
 export type {
   FriendLinkVisibleState,
+  ThemeAmbient,
+  ThemeBackground,
+  ThemeDecoration,
   SocialIconType,
   ThemeConfig,
   ThemeCustom,
