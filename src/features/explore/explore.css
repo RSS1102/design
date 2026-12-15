@@ -54,8 +54,9 @@
   color: var(--accent-strong);
 }
 
-/* 四张彩色便签挂在标签线下方，完整露出（不藏在线后），
-   比筛选胶囊高一点，更像「一张纸」而不是「一颗按钮」 */
+/* 四张彩色便签「挂」在标签线下方：线在上、便签从线下探出。
+   便签顶部一段收进线里——看不见顶部圆角，看见的是水平切口；
+   下缘的圆角完整保留。hover / focus 时整张纸向下抽出。 */
 .explore-tabs__tools {
   position: relative;
   z-index: var(--z-base);
@@ -63,20 +64,42 @@
   justify-content: flex-end;
 }
 
+/*
+ * 遮线片：一条与页面同色的窄带，下沿压在 .explore-tabs__row 的底边线上。
+ * 便签上移后顶部一段落进这条带子里被盖住：
+ *   盖 12px —— 圆角半径是 --radius-md（8px），多出 4px 余量，
+ *   整段弧线连同抗锯齿都在遮区内，露出的边缘是干净的水平切口；
+ *   只盖 8px 的话，弧的切点正好压在边界上，4 倍放大能看到两侧残留一丝弧。
+ * 便签上内边距 16px > 12px，所以遮区只吃 padding，碰不到文字。
+ */
+.explore-tabs__tools::before {
+  position: absolute;
+  z-index: var(--z-sticky);
+  inset-inline: 0;
+  top: calc(-1 * var(--space-3));
+  height: var(--space-3);
+  border-bottom: var(--border-rule) solid var(--edge);
+  background: var(--surface);
+  content: '';
+  pointer-events: none;
+}
+
 .explore-filter {
   display: flex;
   flex: 0 0 auto;
   align-items: flex-start;
   gap: var(--space-2);
+  /* 便签顶对齐遮线片顶：被盖住的正好是顶部 12px（含全部圆角） */
+  margin-top: calc(-1 * var(--space-3));
 }
 
 .explore-filter__option {
   position: relative;
   display: inline-flex;
   align-items: center;
-  /* 比原筛选胶囊（py-1）高一档：py-2，便签感来自纸色 + 高度，不是位移 */
+  /* 上 16 / 下 8：顶部被遮线片吃掉 12px 后，露出的部分文字仍居中 */
   min-height: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-2);
   font-size: var(--text-small);
   line-height: var(--text-small--line-height);
   border: var(--border-hairline) solid var(--edge);
@@ -93,6 +116,7 @@
   color: var(--text-heading);
   white-space: nowrap;
   transition:
+    transform var(--duration-base) var(--ease-out-soft),
     border-color var(--duration-fast) var(--ease-out-soft),
     box-shadow var(--duration-fast) var(--ease-out-soft),
     background-color var(--duration-fast) var(--ease-out-soft);
@@ -141,10 +165,11 @@
   background: color-mix(in srgb, var(--note-ochre) 84%, var(--text-primary));
 }
 
-/* hover / focus：描边提亮 + 纸色略深（与 tag-note 的悬停反馈一致） */
+/* hover / focus：整张纸向下抽出 12px（= 被遮量），顶部圆角完整露出来 */
 .explore-filter__option:hover,
 .explore-filter__option:focus-visible {
   border-color: var(--accent-strong);
+  transform: translateY(var(--space-3));
 }
 
 .explore-filter__option:not([aria-current='page']):hover:nth-child(1),
