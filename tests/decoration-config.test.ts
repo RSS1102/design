@@ -49,10 +49,11 @@ describe('parseAmbient', () => {
     expect(parseAmbient({ effect: 'redPaper' }, fallback).effect).toBe('redPaper')
     expect(parseAmbient({ effect: 'maple' }, fallback).effect).toBe('maple')
     expect(parseAmbient({ effect: 'ginkgo' }, fallback).effect).toBe('ginkgo')
+    expect(parseAmbient({ effect: 'blossom' }, fallback).effect).toBe('blossom')
   })
 
   it('未注册的效果键返回 null，不回退到任何已知效果', () => {
-    expect(parseAmbient({ effect: 'blossom' }, fallback).effect).toBeNull()
+    expect(parseAmbient({ effect: 'firefly' }, fallback).effect).toBeNull()
     expect(parseAmbient({ effect: 'NONE' }, fallback).effect).toBeNull()
     // 大小写敏感：键名以注册表为准
     expect(parseAmbient({ effect: 'Snow' }, fallback).effect).toBeNull()
@@ -67,7 +68,7 @@ describe('parseAmbient', () => {
   })
 
   it('enabled 与 effect 独立降级，互不影响', () => {
-    const config = parseAmbient({ enabled: true, effect: 'blossom' }, fallback)
+    const config = parseAmbient({ enabled: true, effect: 'firefly' }, fallback)
     expect(config.enabled).toBe(true)
     expect(config.effect).toBeNull()
   })
@@ -119,7 +120,7 @@ describe('parseDecoration', () => {
   it('两个子模块独立解析、独立降级', () => {
     const config = parseDecoration(
       {
-        ambient: { enabled: true, effect: 'blossom' },
+        ambient: { enabled: true, effect: 'firefly' },
         background: { enabled: true, image: 'http://insecure.example.com/a.webp' },
       },
       fallback,

@@ -3,6 +3,8 @@ import type { AmbientEffect, EffectRenderContext, Particle } from '../ambient-ty
 /**
  * Snow —— 冬季环境效果（第一版唯一的季节效果）
  *
+ * 冬日。雪。没有故事——落下来就是全部。
+ *
  * 视觉基调是「克制」：细小圆点、缓慢下落、轻微横向摆动、低透明度。
  * 不发光、不拖尾、不做景深模糊——Folio 的暖纸色背景上，它只是
  * 「偶尔有雪花经过」的环境氛围，不是粒子特效。

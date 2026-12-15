@@ -554,7 +554,7 @@ export function parseFriends(value: unknown, fallback: ThemeFriends): ThemeFrien
 /* ── decoration ─────────────────────────────────────────────── */
 
 /** 已知效果键（与 `src/components/decoration/effects` 注册表保持一致） */
-export const AMBIENT_EFFECT_IDS = ['snow', 'redPaper', 'maple', 'ginkgo'] as const
+export const AMBIENT_EFFECT_IDS = ['snow', 'redPaper', 'maple', 'ginkgo', 'blossom'] as const
 
 /**
  * 动态粒子配置解析。

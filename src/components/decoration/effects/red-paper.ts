@@ -3,6 +3,8 @@ import type { AmbientEffect, EffectRenderContext, Particle } from '../ambient-ty
 /**
  * Red Paper —— 春节红纸屑效果
  *
+ * Chinese New Year。爆竹声里落下来的红纸屑，年味儿本身就是全部故事。
+ *
  * 少量红色纸片，下落中翻转、旋转。用 2D 旋转 + scaleX 周期变化模拟
  * 纸面翻折的立体感（纸"翻面"时宽度收窄），不引入任何 3D。
  *

@@ -3,6 +3,8 @@ import type { AmbientEffect, EffectRenderContext, Particle } from '../ambient-ty
 /**
  * Maple —— 秋季枫叶效果
  *
+ * 秋深了，枫叶红透。风一起，叶子就开始往下落——风感是四种效果里最强的。
+ *
  * 枫叶轮廓用 Canvas Path 矢量绘制（不加载图片），旋转 + 横向漂移。
  * 暖橙红单色剪影，克制密度。
  *

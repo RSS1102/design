@@ -1,4 +1,5 @@
 import type { AmbientEffect } from '../ambient-types'
+import { blossomEffect } from './blossom'
 import { ginkgoEffect } from './ginkgo'
 import { mapleEffect } from './maple'
 import { redPaperEffect } from './red-paper'
@@ -18,6 +19,7 @@ export const ambientEffects: Readonly<Record<string, AmbientEffect>> = {
   redPaper: redPaperEffect,
   maple: mapleEffect,
   ginkgo: ginkgoEffect,
+  blossom: blossomEffect,
 }
 
 /** 已知效果键：解析 snippet 配置时用它校验 `effect` 字段 */

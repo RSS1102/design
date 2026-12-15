@@ -3,6 +3,8 @@ import type { AmbientEffect, EffectRenderContext, Particle } from '../ambient-ty
 /**
  * Ginkgo —— 秋季银杏叶效果
  *
+ * 喻家山下的银杏，金黄金黄的。
+ *
  * 银杏标志性的扇形叶 + 中间一道缺刻，Canvas Path 矢量绘制，
  * 缓慢旋转、飘落。金黄单色剪影，密度与枫叶同档。
  */
