@@ -5,7 +5,7 @@ import type { Locale } from '@/lib/i18n/config'
 import { t } from '@/lib/i18n/dictionary'
 import { readingSizeKey, readingSizes } from '@/lib/reading/size'
 
-const labels = { small: '−A', medium: 'A', large: 'A+' }
+const iconSizes = { small: 14, medium: 18, large: 22 }
 
 export function ReadingSize({ locale }: { locale: Locale }) {
   const group = useRef<HTMLFieldSetElement>(null)
@@ -41,8 +41,20 @@ export function ReadingSize({ locale }: { locale: Locale }) {
                 }
               }}
             />
-            <span className="text-small grid size-9 place-items-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] peer-checked:bg-[var(--nav-spotlight)] peer-checked:font-semibold peer-checked:text-[var(--accent-strong)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-strong)] hover:bg-[var(--nav-item-hover)]">
-              {labels[size]}
+            <span className="grid size-9 place-items-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] peer-checked:bg-[var(--nav-spotlight)] peer-checked:text-[var(--accent-strong)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-strong)] hover:bg-[var(--nav-item-hover)]">
+              <svg
+                aria-hidden="true"
+                width={iconSizes[size]}
+                height={iconSizes[size]}
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.1}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M2 18 9 2h1l7 16M5 12h9" />
+              </svg>
             </span>
           </label>
         ))}

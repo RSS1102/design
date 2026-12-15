@@ -140,7 +140,7 @@
 
 ## 4. 内容类型
 
-Markdown 文章信息栏提供三档正文字号（−A / A / A+），默认中号。偏好存于本机 `folio:reading-size`，禁用存储时仍可在当前页切换。见 `reading-size.tsx`、`prose.css` 和 `tests/reading-size.test.tsx`。
+Markdown 文章信息栏提供三档正文字号（三个由小到大的 A 图标），默认中号。偏好存于本机 `folio:reading-size`，禁用存储时仍可在当前页切换。见 `reading-size.tsx`、`prose.css` 和 `tests/reading-size.test.tsx`。
 
 ### 4.1 文章
 

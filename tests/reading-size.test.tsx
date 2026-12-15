@@ -14,6 +14,16 @@ afterEach(() => {
   delete document.documentElement.dataset.readingSize
 })
 
+it('三档 A 图标依次增大，辅助技术读取对应的字号名称', () => {
+  const view = render(<ReadingSize locale="zh-CN" />)
+  for (const [index, name] of ['小号', '中号', '大号'].entries()) {
+    const radio = view.getByRole('radio', { name })
+    const icon = radio.closest('label')?.querySelector('svg')
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.getAttribute('width')).toBe(String([14, 18, 22][index]))
+  }
+})
+
 it('默认中号，切换后在下次页面首帧前恢复', () => {
   const view = render(<ReadingSize locale="zh-CN" />)
   expect(view.getByRole('radio', { name: '中号', checked: true })).toBeTruthy()
