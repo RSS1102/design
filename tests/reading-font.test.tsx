@@ -57,24 +57,13 @@ describe('朱雀阅读字体：资源完整性与缺字回退', () => {
     expect(read('assets/fonts/LICENSE-OFL-ZhuqueFangsong.txt')).toContain(
       'SIL OPEN FONT LICENSE Version 1.1',
     )
-    const stack = themeValues().get('--font-reading')!
+    const stack = themeValues().get('--font-excerpt')!
     expect(stack).toMatch(/^'Zhuque Fangsong',\s*'Noto Serif SC'/)
     expect(stack).toMatch(/serif$/)
   })
 
-  it('仅文章显式启用，标题、强调与代码保留独立字体', () => {
-    expect(read('app/posts/[category]/[slug]/page.tsx')).toContain('className="prose--article"')
-    for (const page of ['app/notes/[nid]/page.tsx', 'app/[slug]/page.tsx']) {
-      expect(read(page)).not.toContain('prose--article')
-    }
-    const prose = stripCssComments(read('design-system/styles/prose.css'))
-    expect(prose).toMatch(/\.prose--article\s*\{\s*font-family: var\(--font-reading\)/)
-    expect(prose).toMatch(
-      /\.prose\.prose--article blockquote\s*\{\s*font-family: var\(--font-reading\)/,
-    )
-    expect(prose).toMatch(/\.prose :is\(h1[^}]+font-family: var\(--font-sans\)/)
-    expect(prose).toMatch(/\.prose--article\s+:is\(strong,[^}]+font-family: var\(--font-sans\)/)
-    expect(prose).toMatch(/\.prose code\s*\{\s*font-family: var\(--font-code\)/)
+  it('正文不使用摘要字体', () => {
+    expect(read('design-system/styles/prose.css')).not.toContain('--font-excerpt')
     expect(read('app/layout.tsx')).toContain("import '@/design-system/styles/reading-fonts.css'")
   })
 })
@@ -101,7 +90,7 @@ describe('首页摘要：真实数据、空值与作用域', () => {
     const { container } = render(<ArticleRow article={article} timeZone="UTC" minimal />)
     const summary = container.querySelector('[data-excerpt="summary"]')!
     expect(summary.textContent).toBe(article.summary)
-    expect(summary.classList.contains('font-reading')).toBe(true)
+    expect(summary.classList.contains('font-excerpt')).toBe(true)
     expect(summary.classList.contains('line-clamp-1')).toBe(true)
     expect(container.querySelector('h3')?.classList.contains('font-sans')).toBe(true)
     expect(container.querySelector('time')).not.toBeNull()
@@ -115,10 +104,13 @@ describe('首页摘要：真实数据、空值与作用域', () => {
     expect(container.querySelector('[data-excerpt]')).toBeNull()
   })
 
-  it('其他列表摘要不跟随首页字体变更', () => {
-    const { container } = render(<ArticleRow article={article} timeZone="UTC" />)
-    expect(container.querySelector('[data-excerpt="summary"]')?.className).not.toContain(
-      'font-reading',
-    )
+  it('列表摘要和摘录都使用朱雀，标题保持无衬线', () => {
+    const { container } = render(<ArticleRow article={article} timeZone="UTC" withExcerpt />)
+    for (const kind of ['summary', 'text']) {
+      const row = container.querySelector(`[data-excerpt="${kind}"]`)
+      expect(row?.classList.contains('font-excerpt')).toBe(true)
+      expect(row?.classList.contains('text-body')).toBe(true)
+    }
+    expect(container.querySelector('h3')?.classList.contains('font-sans')).toBe(true)
   })
 })

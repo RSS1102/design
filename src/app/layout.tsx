@@ -9,7 +9,7 @@ import '@/design-system/styles/fonts.css'
 // 自托管代码等宽字体（JetBrains Mono）：只声明 @font-face，字体栈（--font-code）定义在 tokens.css 的 @theme 里。
 // 手工维护、不参与 fonts.css 的生成流程，原因见该文件头注释。
 import '@/design-system/styles/code-fonts.css'
-// 朱雀仿宋按 unicode-range 加载；只由文章正文与首页摘要消费。
+// 朱雀仿宋按 unicode-range 加载；只由首页与文章列表摘要、摘录消费。
 import '@/design-system/styles/reading-fonts.css'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'

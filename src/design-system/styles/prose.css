@@ -2,7 +2,7 @@
  * Folio — Reading surface (`.prose`)
  *
  * 文章与日记正文的排版规则。只用语义变量，不出现色值字面量。
- * 字体分工：默认无衬线；文章正文以 prose--article 启用朱雀仿宋，标题保持无衬线。
+ * 字体分工：正文无衬线（长读更稳），标题/引用衬线（保留书卷气）。
  */
 
 .prose {
@@ -24,21 +24,6 @@
   --prose-gap: 1.35em;
   --prose-gap-wide: 1.9em;
   --prose-gap-section: 2.6em;
-}
-
-/* 仅文章详情启用阅读字体，日记、自定义页面及评论不跟随切换。 */
-.prose--article {
-  font-family: var(--font-reading);
-}
-
-.prose.prose--article blockquote {
-  font-family: var(--font-reading);
-}
-
-/* 上游只有 Regular：强调文字与交互/卡片标题走 sans，避免合成仿宋粗体。 */
-.prose--article
-  :is(strong, b, .md-callout__title, .md-alert__title, .md-details__summary, .md-link-card) {
-  font-family: var(--font-sans);
 }
 
 .prose > * + * {

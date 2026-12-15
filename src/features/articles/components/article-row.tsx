@@ -52,7 +52,7 @@ export function ArticleRow({
 }: ArticleRowProps) {
   const href = articlePath(article.category?.slug, article.slug)
 
-  /* ── minimal 模式：首页索引，作者摘要与文章正文使用同一阅读字体 ── */
+  /* ── minimal 模式：首页索引，作者摘要与列表摘录使用同一字体 ── */
   if (minimal) {
     return (
       <article className="article-row group">
@@ -73,7 +73,7 @@ export function ArticleRow({
         {article.summary?.trim() ? (
           <p
             data-excerpt="summary"
-            className="font-reading text-small mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
+            className="font-excerpt text-body mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
           >
             {article.summary}
           </p>
@@ -105,12 +105,12 @@ export function ArticleRow({
           )}
         </h3>
 
-        {article.summary && !compact ? (
+        {article.summary?.trim() && !compact ? (
           /* 官方摘要：作者手填的独立数据，语义与样式都不因正文概览而改变。
              只占一行：summary 长度不可控，用 line-clamp-1 而不是 JS 截断。 */
           <p
             data-excerpt="summary"
-            className="text-small mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
+            className="font-excerpt text-body mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
           >
             {article.summary}
           </p>
@@ -122,7 +122,7 @@ export function ArticleRow({
              CSS line-clamp-1，中英文与标点都由浏览器排版后省略。 */
           <p
             data-excerpt="text"
-            className="text-small mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
+            className="font-excerpt text-body mt-3 line-clamp-1 max-w-[var(--measure-copy)] text-[var(--text-secondary)]"
           >
             {excerpt}
           </p>

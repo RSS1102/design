@@ -2,7 +2,7 @@
 
 来源：[TrionesType/zhuque v0.212](https://github.com/TrionesType/zhuque/releases/tag/v0.212)，上游标记为预览测试版，只有 Regular 字重。许可原文保存在相邻的 `LICENSE-OFL-ZhuqueFangsong.txt`，保留官方版权信息；字体内嵌的名称、版权与许可字段也随分片保留。
 
-只由文章正文与首页作者摘要消费，字体栈和缺字回退见 `tokens.css` 的 `--font-reading`。缺字、字体加载失败时回退到已有的自托管 Noto Serif SC，不向第三方字体服务发请求。
+只由首页与文章列表摘要、摘录消费，字体栈和缺字回退见 `tokens.css` 的 `--font-excerpt`。缺字、字体加载失败时回退到已有的自托管 Noto Serif SC，不向第三方字体服务发请求。
 
 ## 离线重新生成
 
