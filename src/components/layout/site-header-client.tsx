@@ -3,19 +3,13 @@
 import { cn } from '@/lib/utils/cn'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   getQuickNav,
   hasLanding,
   HOME_NAV,
   isNavItemActive,
+  type NavBranchItem,
   type NavEntry,
 } from '@/core/navigation'
 import type { MessageKey } from '@/lib/i18n/dictionary'
@@ -24,6 +18,8 @@ import { OPEN_SEARCH_EVENT } from '@/lib/search-events'
 import { CoverImage } from '@/components/ui/cover-image'
 import { ICON } from '@/components/ui/icons'
 import { TocList } from '@/components/ui/toc-list'
+import { SheetHandle } from '@/components/ui/sheet-handle'
+import { VaulSheet } from '@/components/ui/vaul-sheet'
 import { SearchPanel } from './search-panel'
 import { SiteNavMenu } from './site-nav-menu'
 import { ToolbarButton, ToolbarGroup } from './toolbar-button'
@@ -93,6 +89,8 @@ export function SiteHeaderClient({
   const tocItems = useTocItems()
   // 顶栏直接可见的高频入口：同一棵树上的投影，不另存一份清单
   const quickNav = getQuickNav(nav)
+  // 「更多」容器的 branch：手机托盘与桌面悬停下拉读同一份
+  const moreBranch = quickNav.find((item) => !hasLanding(item))?.branch
   const [searchOpen, setSearchOpen] = useState(false)
   const [openAt, setOpenAt] = useState<string | null>(null)
   const [closing, setClosing] = useState(false)
@@ -107,6 +105,12 @@ export function SiteHeaderClient({
   const [flyoutDismissed, setFlyoutDismissed] = useState(false)
 
   /**
+   * 手机「更多」托盘：顶栏的「更多」是容器（无落地页），桌面靠悬停下拉、
+   * 手机靠这个托盘展示同一份 branch。点入口开托盘，点外部/Esc/拖拽收起。
+   */
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  /**
    * 路由一变，立刻作废「在哪个路由上打开的」。
    *
    * 这是「随输入变化调整 state」而不是同步外部系统，所以在渲染期直接改状态，
@@ -118,6 +122,7 @@ export function SiteHeaderClient({
     setRouteOfState(pathname)
     setOpenAt(null)
     setClosing(false)
+    setMoreOpen(false)
   }
 
   const open = openAt === pathname
@@ -138,6 +143,8 @@ export function SiteHeaderClient({
   const holdFrom = useRef<number | null>(null)
 
   const rootRef = useRef<HTMLDivElement>(null)
+  /** 导航托盘 Portal 锚点：header 最前的空节点，面板挂进它里面 */
+  const navPortalRef = useRef<HTMLSpanElement>(null)
   const mountedRef = useRef(false)
 
   /**
@@ -296,6 +303,14 @@ export function SiteHeaderClient({
   return (
     <>
       <header ref={rootRef} data-mode={mode} className="site-nav">
+        {/*
+         * 导航托盘的 Portal 锚点：放在 header 最前（scrim 与胶囊之前）。
+         * 层次靠 DOM 顺序：panel（锚点内）→ scrim → nav-shell（胶囊）。
+         * portal 不能挂 header 根——Radix Portal 追加到容器末尾，面板会
+         * 排在 scrim/胶囊之后、把它们整块盖住（实测层叠全乱）。
+         */}
+        <span ref={navPortalRef} aria-hidden="true" style={{ display: 'contents' }} />
+
         {/* 抽屉与胶囊是兄弟：panel → scrim → nav-shell（胶囊）就是层次——
             抽屉最下、安全区遮罩垫在抽屉之上、胶囊压在最后。 */}
         {mounted ? (
@@ -307,6 +322,7 @@ export function SiteHeaderClient({
             onNavigate={() => closeMenu(false)}
             onDismiss={() => closeMenu(false)}
             panelRef={panelRef}
+            container={navPortalRef}
             tocSlot={
               tocItems.length >= 2 ? (
                 <div className="nav-toc__list">
@@ -470,14 +486,14 @@ export function SiteHeaderClient({
                       ) : (
                         /*
                          * 「更多」是容器，没有 `/more` 这个路由，所以不是链接。
-                         * 仍然用 button 而不是 span：它必须可聚焦，键盘用户
-                         * 靠 `:focus-within` 展开下拉，再 Tab 进去就能拿到
-                         * 一言与项目——桌面取消了菜单托盘之后，这是唯一通路。
+                         * 手机点它开全局托盘（VaulSheet）展示同一份 branch；
+                         * 桌面仍是悬停下拉（`nav-flyout`，CSS 控制）。
                          */
                         <button
                           type="button"
                           data-active={active ? 'true' : undefined}
                           className="nav-link"
+                          onClick={() => setMoreOpen(true)}
                         >
                           {messages[item.label]}
                         </button>
@@ -634,9 +650,7 @@ export function SiteHeaderClient({
         className="toolbar-dock"
         data-nav-open={open ? 'true' : undefined}
         data-at-top={mode === 'top' ? 'true' : undefined}
-        data-has-reading-aside={
-          /^\/(posts|notes)\/[^/]+/.test(pathname) ? 'true' : undefined
-        }
+        data-has-reading-aside={/^\/(posts|notes)\/[^/]+/.test(pathname) ? 'true' : undefined}
       >
         {/*
          * 与顶栏同一块玻璃：材质层 `.glass-nav` 与光斑层 `.nav-spotlight` 都是
@@ -683,6 +697,19 @@ export function SiteHeaderClient({
           }}
         />
       ) : null}
+
+      {/*
+        手机「更多」托盘：全局托盘（VaulSheet）承载顶栏「更多」的 branch。
+        点入口打开，点外部 / Esc / 拖拽收起；点任意子项后收起（路由已变）。
+      */}
+      <MoreSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        items={moreBranch?.items ?? []}
+        messages={messages}
+        pathname={pathname}
+        onNavigate={() => setMoreOpen(false)}
+      />
     </>
   )
 }
@@ -735,4 +762,80 @@ function prefersReducedMotion(): boolean {
 function ArrowUpIcon() {
   // 与阅读辅助区的回顶入口同一图标（mingcute arrow-up-circle），全站一个样
   return <i className={cn('size-[1.05rem]', 'i-mingcute-arrow-up-circle-line')} />
+}
+
+interface MoreSheetProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** 「更多」容器的子项（与桌面悬停下拉同一份 branch） */
+  items: NavBranchItem[]
+  messages: Record<MessageKey, string>
+  pathname: string
+  /** 点任意子项后收起（路由已变，托盘不该留在新页面上） */
+  onNavigate: () => void
+}
+
+/**
+ * 手机「更多」托盘：全局托盘（VaulSheet）承载顶栏「更多」的下级。
+ *
+ * 桌面靠悬停下拉（`nav-flyout`，CSS 控制），手机没有 hover——点入口开这个
+ * 托盘，点外部 / Esc / 拖拽收起。子项与桌面下拉读同一份 branch，不是第二份清单。
+ */
+function MoreSheet({ open, onOpenChange, items, messages, pathname, onNavigate }: MoreSheetProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  return (
+    <>
+      {/*
+       * dock 底下的渐变遮罩：托盘打开时垫在工具浮标（`.toolbar-dock`）之下，
+       * 给 dock 一层「被托盘压住」的层次感（与导航托盘的 `.nav-scrim` 同款）。
+       * dock 空着（托盘没开）时不渲染——没有托盘就没有要垫的东西。
+       */}
+      {open ? <span aria-hidden="true" className="nav-more-sheet__scrim" /> : null}
+      <VaulSheet
+        variant="donate"
+        open={open}
+        onOpenChange={onOpenChange}
+        modal
+        className="nav-more-sheet"
+        panelRef={panelRef}
+      >
+        {/* 顶部拖动区（把手 + 标题）与其它托盘同款：往下拖收起，点把手也收起 */}
+        <SheetHandle
+          panelRef={panelRef}
+          onDismiss={() => onOpenChange(false)}
+          label={messages['action.close']}
+          gesture="external"
+        >
+          <header className="nav-more-sheet__head">
+            <h2 className="nav-more-sheet__title">{messages['nav.more']}</h2>
+          </header>
+        </SheetHandle>
+        <div className="nav-more-sheet__body" data-sheet-scroll="">
+          <nav aria-label={messages['nav.more']} className="nav-more-sheet__list">
+            <ul className="nav-list">
+              {items.map((item) => {
+                // 「更多」的子项存的是字典键（见 NavBranchItem.labelKey）
+                const label = item.labelKey ? messages[item.labelKey] : item.label
+                const active = item.href === pathname
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      data-active={active ? 'true' : undefined}
+                      title={label}
+                      className="nav-row nav-row--child"
+                      onClick={onNavigate}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        </div>
+      </VaulSheet>
+    </>
+  )
 }

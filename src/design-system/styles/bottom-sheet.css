@@ -58,6 +58,12 @@
   display: flex;
   flex-direction: column;
   /*
+   * 新版 Chromium 给非根滚动容器默认开 Elastic Overscroll（Android 上拖过界
+   * 内容弹性拉伸、字体被拉高）。`contain` 只阻止滚动链，`none` 才阻止节点
+   * 自身的弹性效果——所以这里用 none。
+   */
+  overscroll-behavior-y: none;
+  /*
    * 高度按内容自适应：内容短就矮，长到 `--nav-panel-max` 才封顶滚动
    * （封顶后由托盘自己的滚动区接管，见 `.nav-panel__scroll`）。
    * 上缘大圆角、下缘不圆：border-radius 走 token 给四角，再用两个 longhand
@@ -121,6 +127,107 @@
 .bottom-sheet[data-motion='leave'][data-drag-dismissed='true'] {
   animation: none;
   transform: translate3d(0, 100%, 0);
+}
+
+/*
+ * Vaul 底座（`.bottom-sheet--vaul`）：动画源让给 vaul。
+ *
+ * 上面那组 keyframes 是 `animation-fill-mode: both`——填充值会**盖住 vaul
+ * 拖动时写入的内联 transform**（实测即使加 `!important` 也被盖掉），面板
+ * 直接拖不动。所以这里停用自己的入场/收起动画，改由 vaul 的
+ * `data-state` + 它自带的 `slideFromBottom` / `slideToBottom` 接管。
+ *
+ * 只作用于挂了 `.bottom-sheet--vaul` 的实例（赞赏托盘、评论选择器、
+ * 二级窗口）；导航抽屉仍是自研底座，不受影响。
+ */
+.bottom-sheet--vaul[data-motion],
+.bottom-sheet--vaul[data-motion='enter'],
+.bottom-sheet--vaul[data-motion='leave'] {
+  animation: none;
+}
+
+/*
+ * 拖动进行中：压掉 vaul 给 `[data-vaul-drawer]` 挂的
+ * `transition: transform .5s`——不压的话每次内联 transform 更新都被缓动
+ * 0.5s，跟手变成「漂」过去。拖完（回弹/退出交回 vaul 或 element.animate）
+ * 移除标记，vaul 的过渡照常服务入场/退场。
+ */
+.bottom-sheet--vaul[data-sheet-dragging] {
+  transition: none !important;
+  /*
+   * vaul 全局注入 `will-change: transform`（面板常驻合成层）。Android Chrome
+   * 对合成层的 transform 拖拽可能触发系统级拉伸（小米实测）。拖拽期间把
+   * will-change 降回 auto——拖完移除标记，vaul 的入场/退场照常。
+   */
+  will-change: auto !important;
+}
+
+/*
+ * 手势进行中的滚动容器：阻断原生滚动。
+ *
+ * 内容区拖启动后，手势拖面板和原生滚动会同时跑、画面撕裂。手势层在
+ * pointerdown 给滚动容器打上 `data-sheet-drag-touch`，这里把 touch-action
+ * 改成 none——竖向滚动让位给手势；pointerup 撤掉标记，滚动照常。
+ */
+.bottom-sheet--vaul [data-sheet-drag-touch] {
+  touch-action: none !important;
+}
+
+/*
+ * 手势层：Content 的唯一子节点，承载面板的全部排布与手势。
+ *
+ * 手势 handler 不能传给 vaul 的 Content——它在 handleOnly 下把自己的
+ * onPointerDown 第一行就 return，连经 rest 传入的 handler 也一起短路。
+ * 所以手势挂在这一层：它就是面板的内容容器（flex 列、铺满），事件在
+ * 这里被判定（拖动区才启动），再照常冒泡——不需要额外铺一层透明遮罩，
+ * 它本身就是布局容器，不挡任何子节点的点击。
+ */
+.bottom-sheet--vaul .sheet-gesture-layer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  /*
+   * MIUI 等系统浏览器看到「可拖拽元素 + touch-action: none」会套系统级下拉
+   * 动画（内容垂直拉伸、字体被拉高）。把 touch-action: none 提到手势层，
+   * 让整个面板的拖拽区都不被系统识别为可下拉——滚动区再显式恢复 pan-y。
+   */
+  touch-action: none;
+}
+
+/*
+ * Vaul 给 `[data-vaul-drawer]` 挂了 `touch-action: none`（它靠 touch 事件的
+ * preventDefault 做滚动仲裁）。但那会让浏览器完全不滚——面板里的长内容
+ * （订阅表单、emoji 网格）就滚不动了。
+ *
+ * 所以给托盘里的滚动区显式恢复 `pan-y`：竖向滚动交还浏览器，横向手势
+ * 仍归 vaul。手势仲裁在 `ui/vaul-sheet.tsx` 的手势层（`data-sheet-scroll`
+ * 是「这里不发起拖动关闭」的标记），`touch-action` 兜底。
+ */
+.bottom-sheet--vaul .folio-dialog__body,
+.bottom-sheet--vaul .comment-composer__picker-sheet-body {
+  touch-action: pan-y;
+}
+
+/*
+ * 新版 Chromium（2025 底起）默认给非根滚动容器开 Elastic Overscroll——
+ * Android 上拖到底/拖过界时内容会弹性拉伸（字体被拉高）。托盘的滚动区
+ * 正是「非根滚动容器」，正中这个问题。`overscroll-behavior: contain` 只
+ * 阻止滚动链，`none` 才阻止节点自身的弹性 overscroll 效果，所以用 none。
+ */
+.bottom-sheet--vaul [data-sheet-scroll],
+.bottom-sheet--vaul .folio-dialog__body,
+.bottom-sheet--vaul .comment-composer__picker-sheet-body {
+  overscroll-behavior-y: none;
+}
+
+/*
+ * 诊断开关（?noSheetScroll）：禁用托盘内部滚动——实验 B 用，定位拉伸
+ * 来源后可删。滚动容器不再产生滚动，浏览器就没有可弹性 overscroll 的容器。
+ */
+.sheet-gesture-layer--no-scroll [data-sheet-scroll] {
+  overflow-y: visible !important;
+  overscroll-behavior-y: auto !important;
 }
 
 @keyframes bottom-sheet-up-in {

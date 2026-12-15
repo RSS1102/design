@@ -3,16 +3,11 @@
 import { cn } from '@/lib/utils/cn'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import {
-  useCallback,
-  type ReactNode,
-  type RefObject,
-  type SyntheticEvent,
-} from 'react'
+import { useCallback, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { hasLanding, HOME_NAV, isNavItemActive, type NavEntry } from '@/core/navigation'
 import type { MessageKey } from '@/lib/i18n/dictionary'
-import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { SheetHandle } from '@/components/ui/sheet-handle'
+import { VaulSheet } from '@/components/ui/vaul-sheet'
 
 interface SiteNavMenuProps {
   /** 由触发器通过 aria-controls 指向；也是测试定位面板的锚点 */
@@ -32,6 +27,11 @@ interface SiteNavMenuProps {
   /** 把手拖到底 / 直接点一下把手：收起抽屉，等价于收起菜单 */
   onDismiss: () => void
   panelRef: RefObject<HTMLDivElement | null>
+  /**
+   * Portal 挂载点（header 根节点）：`.site-shell` 是 stacking context，
+   * 「托盘最底 → 遮罩垫中 → 胶囊压顶」只在同一容器里成立。
+   */
+  container: RefObject<HTMLElement | null>
   /**
    * 当前阅读页的「本文目录」。
    *
@@ -75,6 +75,7 @@ export function SiteNavMenu({
   onNavigate,
   onDismiss,
   panelRef,
+  container,
   tocSlot,
 }: SiteNavMenuProps) {
   const pathname = usePathname()
@@ -115,23 +116,28 @@ export function SiteNavMenu({
     }
   }, [])
 
-
   return (
-    <BottomSheet
+    <VaulSheet
       variant="nav"
-      panelRef={panelRef}
       id={id}
+      open={!closing}
+      onOpenChange={(open) => {
+        if (!open) onDismiss()
+      }}
+      // 非模态：不劫持焦点、不锁背景滚动、不加 aria-modal——菜单只是
+      // 导航的展开形态，用户随时可以点页面其它地方继续阅读。
+      modal={false}
+      panelRef={panelRef}
+      container={container}
       className="nav-panel"
-      closing={closing}
-      // 关闭动画期间对辅助技术已经不可见，避免重复播报同一份链接
-      aria-hidden={closing ? 'true' : undefined}
     >
-      {/* 把手：往下拖过阈值或点一下收起（手势与样式都在 `ui/sheet-handle`） */}
+      {/* 把手：往下拖过阈值或点一下收起（手势在 VaulSheet 的手势层，
+          这里只留视觉把手与点按收起——`gesture="external"`） */}
       <SheetHandle
         panelRef={panelRef}
         onDismiss={onDismiss}
         label={messages['action.close']}
-        closing={closing}
+        gesture="external"
       />
 
       <div className="nav-panel__scroll">
@@ -198,7 +204,7 @@ export function SiteNavMenu({
           </ul>
         </nav>
       </div>
-    </BottomSheet>
+    </VaulSheet>
   )
 }
 
@@ -279,7 +285,6 @@ function NavEntryRow({
         </summary>
 
         <ul className="nav-group__list">
-
           {branch.status === 'ok' ? (
             branch.items.map((item) => {
               const itemActive = item.href === currentUrl

@@ -89,8 +89,10 @@ describe('点击交互（触摸 / 无 hover 环境）', () => {
     fireEvent.click(trigger)
     expect(screen.getByRole('dialog')).toBeTruthy()
 
-    const sheet = document.body.querySelector('.bottom-sheet--donate') as HTMLElement
-    fireEvent.mouseDown(sheet)
+    // 手势层是 Content 的内部容器（handler 挂它，不经过 vaul 被短路的
+    // Content）：点空白 = 点在层本身
+    const layer = document.body.querySelector('.sheet-gesture-layer') as HTMLElement
+    fireEvent.mouseDown(layer)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

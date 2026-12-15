@@ -87,13 +87,26 @@ export interface SheetHandleProps {
   /** 收起动画进行中：重新入场时清掉上一次拖拽留下的内联位移与标记 */
   closing?: boolean
   /**
+   * 手势交给外部底座（Vaul）时用：这里只渲染视觉把手与顶部内容的插槽，
+   * **不挂任何指针手势**——拖拽与滚动仲裁由 vaul 统一处理，避免两套
+   * pointer 监听互相抢。点按把手仍然收起（vaul 不管「点一下」）。
+   */
+  gesture?: 'native' | 'external'
+  /**
    * 拖动区内的顶部非滚动内容（标题栏）。放在把手之后、滚动区之前；
    * 这块区域的空白处也能拖，但里面的按钮（如关闭按钮）点按不会借拖动误关。
    */
   children?: ReactNode
 }
 
-export function SheetHandle({ panelRef, onDismiss, label, closing = false, children }: SheetHandleProps) {
+export function SheetHandle({
+  panelRef,
+  onDismiss,
+  label,
+  closing = false,
+  gesture = 'native',
+  children,
+}: SheetHandleProps) {
   const dragRef = useRef<DragState | null>(null)
   const draggedRef = useRef(false)
   const dismissedRef = useRef(false)
@@ -177,7 +190,8 @@ export function SheetHandle({ panelRef, onDismiss, label, closing = false, child
       panel.style.removeProperty('transform')
       if (dy <= 0) return
 
-      const isFling = measureVelocity(drag, event.timeStamp) > FLING_VELOCITY && dy > FLING_MIN_DISTANCE
+      const isFling =
+        measureVelocity(drag, event.timeStamp) > FLING_VELOCITY && dy > FLING_MIN_DISTANCE
 
       if (dy > DISMISS_THRESHOLD || isFling) {
         panel.dataset.dragDismissed = 'true'
@@ -211,6 +225,34 @@ export function SheetHandle({ panelRef, onDismiss, label, closing = false, child
     dismiss()
   }, [dismiss])
 
+  // 手势归外部底座（VaulSheet 的手势层）：只留视觉把手与点按收起。
+  // `data-sheet-drag-zone` 是手势层识别的拖动区标记。
+  // 把手拖过阈值再松手时，浏览器会补发一次 click——那不是「点把手」，
+  // 借它会双重关闭。手势层在拖动开始时把面板标成 `data-sheet-dragged`，
+  // 松手后撤掉；click 落在拖动过的面板上不执行。
+  if (gesture === 'external') {
+    return (
+      <div className="sheet-drag-zone" data-sheet-drag-zone="">
+        <button
+          type="button"
+          aria-label={label}
+          className="sheet-handle"
+          onClick={(event) => {
+            const panel = (event.currentTarget as HTMLElement).closest<HTMLElement>('.bottom-sheet')
+            if (panel?.dataset.sheetDragged) {
+              delete panel.dataset.sheetDragged
+              return
+            }
+            dismiss()
+          }}
+        >
+          <span aria-hidden="true" className="sheet-handle__grip" />
+        </button>
+        {children}
+      </div>
+    )
+  }
+
   return (
     <div
       className="sheet-drag-zone"
@@ -219,12 +261,7 @@ export function SheetHandle({ panelRef, onDismiss, label, closing = false, child
       onPointerUp={onHandleUp}
       onPointerCancel={onHandleUp}
     >
-      <button
-        type="button"
-        aria-label={label}
-        className="sheet-handle"
-        onClick={onHandleClick}
-      >
+      <button type="button" aria-label={label} className="sheet-handle" onClick={onHandleClick}>
         <span aria-hidden="true" className="sheet-handle__grip" />
       </button>
       {children}

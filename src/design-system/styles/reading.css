@@ -487,6 +487,12 @@
   gap: 1.25rem;
 }
 
+/* 桌面弹窗表单收紧到 16px：20px 对收紧后的字号体系偏松。
+ * 同样只 scope 到 `.folio-dialog`，手机托盘的表单间距保持 20px。 */
+.folio-dialog .subscribe-modal__form {
+  gap: 1rem;
+}
+
 .subscribe-modal__welcome,
 .subscribe-modal__hint {
   font-family: var(--font-sans);

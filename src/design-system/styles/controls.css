@@ -207,6 +207,19 @@
   border-bottom: 1px solid var(--edge);
 }
 
+/* 桌面弹窗头部收紧：标题 16px 配 69px 的头部留白偏松（字号收紧后没同步）。
+ * 只作用于 `.folio-dialog`（桌面 Dialog）；手机托盘的头部在 `.sheet-drag-zone`
+ * 下，不匹配这个选择器，另有自己的一条规则。 */
+.folio-dialog .folio-dialog__head {
+  padding-block: 1rem 0.75rem;
+}
+
+/* 托盘拖动区里的头部：标题贴着把手。把手按钮本身 1.75rem 的抓握区不动，
+ * 只收头部上方的空白（20 → 12px），把手横条到标题从 32px 收到 24px。 */
+.sheet-drag-zone .folio-dialog__head {
+  padding-top: 0.75rem;
+}
+
 .folio-dialog__title {
   font-family: var(--font-sans);
   font-size: var(--text-rowtitle);

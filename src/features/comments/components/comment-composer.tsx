@@ -9,9 +9,8 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { createPortal } from 'react-dom'
-import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { useLocale } from '@/lib/i18n/client'
+import { VaulSheet } from '@/components/ui/vaul-sheet'
 import { t, tf } from '@/lib/i18n/dictionary'
 import { cn } from '@/lib/utils/cn'
 import { iconClass } from '@/components/ui/icons'
@@ -493,45 +492,42 @@ export function CommentComposer({
         </span>
       ) : null}
 
-      {/* 手机形态：面板从底部弹出全局托盘（与赞赏托盘、导航抽屉同款），portal 到
-          body 脱离评论区的层叠与裁剪；桌面形态保持工具条上方的内嵌展开。 */}
-      {isNarrow && pickerPanel && typeof document !== 'undefined'
-        ? createPortal(
-            <BottomSheet
-              variant="donate"
-              panelRef={trayPanelRef}
-              className="comment-composer__picker-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label={
-                picker === 'emoji'
+      {/* 手机形态：面板从底部弹出全局托盘（Vaul 底座，与赞赏托盘同款），
+          脱离评论区的层叠与裁剪；桌面形态保持工具条上方的内嵌展开。 */}
+      {isNarrow && pickerPanel ? (
+        <VaulSheet
+          variant="donate"
+          open={picker !== null}
+          onOpenChange={(next) => {
+            if (!next) setPicker(null)
+          }}
+          modal
+          className="comment-composer__picker-sheet"
+          panelRef={trayPanelRef}
+        >
+          {/* 托盘的贴底形态在共享 CSS 里，内部排布与留白归业务类。
+                  手势层：标题栏是拖拽起点，emoji 网格标 `data-sheet-scroll`
+                  ——网格里的向下拖是滚动，不发起关闭。 */}
+          <div className="comment-composer__picker-sheet-body" data-sheet-scroll="">
+            <div className="comment-composer__picker-sheet-head">
+              <span className="comment-composer__picker-sheet-title">
+                {picker === 'emoji'
                   ? t(locale, 'comments.emojiPicker')
-                  : t(locale, 'comments.kaomojiPicker')
-              }
-            >
-              {/* 托盘的贴底形态在共享 CSS 里，内部排布与留白归业务类 */}
-              <div className="comment-composer__picker-sheet-body">
-                <div className="comment-composer__picker-sheet-head">
-                  <span className="comment-composer__picker-sheet-title">
-                    {picker === 'emoji'
-                      ? t(locale, 'comments.emojiPicker')
-                      : t(locale, 'comments.kaomojiPicker')}
-                  </span>
-                  <button
-                    type="button"
-                    className="comment-composer__picker-sheet-close"
-                    aria-label={t(locale, 'comments.pickerClose')}
-                    onClick={() => setPicker(null)}
-                  >
-                    <i className={cn('i-mingcute-close-line')} aria-hidden="true" />
-                  </button>
-                </div>
-                {pickerPanel}
-              </div>
-            </BottomSheet>,
-            document.body,
-          )
-        : null}
+                  : t(locale, 'comments.kaomojiPicker')}
+              </span>
+              <button
+                type="button"
+                className="comment-composer__picker-sheet-close"
+                aria-label={t(locale, 'comments.pickerClose')}
+                onClick={() => setPicker(null)}
+              >
+                <i className={cn('i-mingcute-close-line')} aria-hidden="true" />
+              </button>
+            </div>
+            {pickerPanel}
+          </div>
+        </VaulSheet>
+      ) : null}
     </form>
   )
 }

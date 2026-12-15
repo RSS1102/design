@@ -831,6 +831,58 @@
   }
 }
 
+/*
+ * 手机「更多」托盘：全局托盘（VaulSheet）承载顶栏「更多」的下级。
+ * 桌面靠悬停下拉（上面那段），手机没有 hover——点入口开这个托盘。
+ * 子项复用 `.nav-row--child` 与 `.nav-list`，不另起一套行样式。
+ */
+/*
+ * 「更多」托盘打开时垫在工具浮标（`.toolbar-dock`）之下的渐变遮罩：
+ * 给 dock 一层「被托盘压住」的层次感（与导航托盘的 `.nav-scrim` 同款）。
+ * 托盘没开时不渲染（调用方条件渲染），dock 空着就没有要垫的东西。
+ * 层级低于 dock（30）：dock 压在遮罩之上，托盘（90）压在两者之上。
+ */
+.nav-more-sheet__scrim {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* dock 在 bottom 7rem + 安全区，高约 3rem——遮罩铺到它上方一点 */
+  height: calc(11rem + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-under);
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgb(var(--shadow-color) / 0.22) 0%,
+    rgb(var(--shadow-color) / 0.14) 45%,
+    rgb(var(--shadow-color) / 0.05) 78%,
+    rgb(var(--shadow-color) / 0) 100%
+  );
+}
+
+.nav-more-sheet__head {
+  padding: 0.25rem 1rem 0.5rem;
+}
+
+.nav-more-sheet__title {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--nav-ink-strong);
+}
+
+.nav-more-sheet__body {
+  display: flex;
+  flex-direction: column;
+  /* 贴底形态要避开手机底部安全区（与其它托盘同款处理） */
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.nav-more-sheet__list {
+  padding: 0.5rem 0.75rem;
+}
+
 .nav-menu-trigger {
   position: relative;
   z-index: var(--z-sticky);

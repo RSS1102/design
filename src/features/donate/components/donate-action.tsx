@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { SheetHandle } from '@/components/ui/sheet-handle'
+import { VaulSheet } from '@/components/ui/vaul-sheet'
 import { useLocale } from '@/lib/i18n/client'
 import { t, tf } from '@/lib/i18n/dictionary'
 import { cn } from '@/lib/utils/cn'
@@ -237,7 +237,12 @@ export function DonateAction({
 
   const triggerContent = (
     <>
-      <i className={cn('i-mingcute-gift-line', variant === 'rail' ? 'size-[1.05rem]' : 'size-[0.95rem]')} />
+      <i
+        className={cn(
+          'i-mingcute-gift-line',
+          variant === 'rail' ? 'size-[1.05rem]' : 'size-[0.95rem]',
+        )}
+      />
       <span>{label}</span>
     </>
   )
@@ -348,25 +353,30 @@ export function DonateAction({
       {(layer === 'overlay' || layer === 'tray') && typeof document !== 'undefined'
         ? createPortal(
             layer === 'tray' ? (
-              <BottomSheet
+              <VaulSheet
                 variant="donate"
+                open={layer === 'tray'}
+                onOpenChange={(next) => {
+                  if (!next) close()
+                }}
+                modal
                 panelRef={panelRef}
-                id={panelId}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-                tabIndex={-1}
-                onMouseDown={(event) => {
+                // 托盘自身即关闭面：按在面板空白处收起（与迁移前同一行为）
+                onBackdropDown={(event) => {
                   if (event.target === event.currentTarget) close()
                 }}
               >
-                <section className="donate-layer__panel donate-layer__panel--sheet">
-                  {/* 顶部拖动区：向下拖过阈值收起，点把手也收起；标题栏一并可拖，
-                      但 close 按钮的点按不会借拖动误关（点按关闭只在把手上）。 */}
+                <section
+                  className="donate-layer__panel donate-layer__panel--sheet"
+                  data-sheet-scroll=""
+                >
+                  {/* 手势归 VaulSheet 的手势层：把手 + 标题栏可拖（`SheetHandle`
+                      带 `data-sheet-drag-zone`）；二维码列表区不发起拖动关闭。 */}
                   <SheetHandle
                     panelRef={panelRef}
                     onDismiss={close}
                     label={t(locale, 'action.close')}
+                    gesture="external"
                   >
                     <header className="donate-layer__head">
                       <div>
@@ -388,7 +398,7 @@ export function DonateAction({
                   </SheetHandle>
                   {qrcodeList}
                 </section>
-              </BottomSheet>
+              </VaulSheet>
             ) : (
               <div className="donate-layer donate-layer--overlay">
                 <div

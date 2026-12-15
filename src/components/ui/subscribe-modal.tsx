@@ -122,9 +122,10 @@ export function SubscribeModal({
 
   const body: ReactNode = (
     <>
-      {/* 内容区：唯一的滚动区。排布照 Shiro 的 SubscribeModal——
+      {/* 内容区：唯一的滚动区（`data-sheet-scroll` 告诉托盘手势层：
+          这块里的向下拖是滚动，不发起关闭）。排布照 Shiro 的 SubscribeModal——
           统一 gap 的单列表单流，按钮落在末尾右下角 */}
-      <div className="folio-dialog__body subscribe-modal__body">
+      <div className="folio-dialog__body subscribe-modal__body" data-sheet-scroll="">
         <form
           onSubmit={types.length > 0 ? handleSubmit : undefined}
           className="subscribe-modal__form"

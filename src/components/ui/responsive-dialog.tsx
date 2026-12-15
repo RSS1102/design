@@ -1,10 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
 
-import { cn } from '@/lib/utils/cn'
-import { BottomSheet } from '@/components/ui/bottom-sheet'
+import { VaulSheet } from '@/components/ui/vaul-sheet'
 import { SheetHandle } from '@/components/ui/sheet-handle'
 import { Dialog, FOCUSABLE_SELECTOR } from '@/components/ui/dialog'
 
@@ -133,27 +131,36 @@ export function ResponsiveDialog({
   if (!open) return null
 
   if (tray && typeof document !== 'undefined') {
-    return createPortal(
+    return (
       <>
-        {/* 命中层：接管「点外部关闭」，视觉上仍然只有托盘 */}
+        {/* 命中层：接管「点外部关闭」。vaul 对非模态明确 preventDefault
+            外部点击（它自己的 onPointerDownOutside 直接 return），floating
+            形态的「点外面收起」必须靠这一层——与迁移前同一行为。 */}
         <div className="sheet-hit" onMouseDown={onClose} />
-        <BottomSheet
-          variant="donate"
+        <VaulSheet
+          variant="dialog"
+          open={open}
+          onOpenChange={(next) => {
+            if (!next) onClose()
+          }}
+          // floating 本来就不锁背景滚动；modal 会锁——与桌面形态同一套判断
+          modal={!floating}
+          className={sheetClassName}
           panelRef={trayPanelRef}
-          className={cn('bottom-sheet--dialog', sheetClassName)}
-          role="dialog"
-          aria-modal={floating ? undefined : 'true'}
-          aria-labelledby={labelledBy}
-          tabIndex={-1}
         >
-          {/* 手机上的收起动作在顶部拖动区（把手 + 标题）：往下拖过 96px 或点把手 */}
-          <SheetHandle panelRef={trayPanelRef} onDismiss={onClose} label={sheetHandleLabel}>
+          {/* 手势层统一仲裁（顶部区无条件可拖、内容区过滚动仲裁）；
+              把手只留视觉与点按收起 */}
+          <SheetHandle
+            panelRef={trayPanelRef}
+            onDismiss={onClose}
+            label={sheetHandleLabel}
+            gesture="external"
+          >
             {sheetTopContent}
           </SheetHandle>
           {children({ showClose: false })}
-        </BottomSheet>
-      </>,
-      document.body,
+        </VaulSheet>
+      </>
     )
   }
 
