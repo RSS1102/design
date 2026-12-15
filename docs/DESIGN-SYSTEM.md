@@ -596,7 +596,9 @@ Frost 的去向：`--color-frost` 不再以 RGB 三元组形式服务玻璃 tint
 
 > 本节与 `prose.css` / `containers.css` 现行实现同步（2026-12-08，随 0.7 Markdown 样式规范落地）；Markdown 域的完整规范与定案记录见 `docs/MARKDOWN-STYLE.md`，Token 值以 `tokens.css` 为准。
 
-- 正文 `.prose`：`--font-sans` + `--text-body`（16px）/ lh 1.7（`--text-body--line-height`）+ `letter-spacing: var(--tracking-normal)`（= 0）；全断点统一，窄屏不压字号。（0.8 定案：17px/1.75 收到 16px/1.7，对齐 Shiro 紧凑感。）
+- 通用正文 `.prose` 使用 `--font-sans`、`--text-body`（15px）、行高 1.7。以下通用标题、引用和行内代码规则在文章详情有局部调整。
+- 文章 `.prose--article` 按用户偏好选择字号与行高。小、中、大对应 `--reading-size-sm/md/lg`（15、17、19px），小于 40rem 时中、大用 `--reading-size-md-mobile` 和 `--reading-size-lg-mobile`（16、18px）。`--reading-leading` 为 1.8，大号 `--reading-leading-lg` 为 1.75。默认中号。
+- 文章内部标题 `--reading-h1`、`--reading-h2`、`--reading-h3` 分别为 1.5、1.375、1.175em，低阶标题 1em。引用继承正文字体与行高，行内代码 `--reading-inline-code` 为 0.9em，最小为 `--text-code`。围栏代码块、文章页标题、目录与评论独立。
 - 标题：`.prose :is(h1–h6)` 一律 `--font-sans` + 600 + `--text-heading` + `text-wrap: balance`，衬线只出现在 `.prose blockquote`。`h1` = `--text-title`、`h2` = `--text-h2`（上方 `--prose-gap-section`；上方装饰虚线已删，分节交给留白与字号）、`h3` = `--text-h3` + 自身伴生行高 `--text-h3--line-height`（1.5）、`h4` = `1rem` / 600（0.8 起与正文 16px/400 同字号，靠 600 字重区分）；渲染器把 h5/h6 钳到 h4，CSS 对 h5/h6 兜底同 h4。标题锚点定位 `scroll-margin-top` 由导航 Token 派生：`calc(var(--nav-topbar-height) + var(--space-6))`。
 - 块级间距走 `.prose` 作用域的四档阶 `--prose-gap-tight`（0.5em）/ `--prose-gap`（1.35em）/ `--prose-gap-wide`（1.9em）/ `--prose-gap-section`（2.6em），首尾块贴边。已登记例外：`hr` 3em、h2 后首个内容块 1.12em、窄屏（`<40rem`）h2 上方 2.1em、`.footnotes` 上方 3.5em。
 - 链接：**颜色继承正文**，靠下划线识别 —— 静置 `text-decoration-color: --accent`、1px、offset 0.22em；hover 升 `--accent-strong`，加粗改为**背景线从左向右生长**（`background-size 0→100%`，纯 CSS），替代 thickness 跳变；`prefers-reduced-motion` 下降级为直接变粗。对比度论证与实测值见 §14.3。

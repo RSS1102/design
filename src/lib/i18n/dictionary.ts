@@ -130,6 +130,10 @@ const zhCN = {
   // ── 文章详情 ───────────────────────────────────────────────────
   'article.breadcrumb': '文章',
   'article.pinned': '置顶',
+  'article.size': '正文字号',
+  'article.size.small': '小号',
+  'article.size.medium': '中号',
+  'article.size.large': '大号',
   'article.readingMinutes': '约 {count} 分钟',
   'article.unsupportedFormat': '这篇正文的 contentFormat 是「{format}」。',
   'article.unsupportedFormatHint':
@@ -687,6 +691,10 @@ const en: Record<MessageKey, string> = {
 
   'article.breadcrumb': 'Articles',
   'article.pinned': 'Pinned',
+  'article.size': 'Article text size',
+  'article.size.small': 'Small',
+  'article.size.medium': 'Medium',
+  'article.size.large': 'Large',
   'article.readingMinutes': 'About {count} min',
   'article.unsupportedFormat': 'This post uses contentFormat “{format}”.',
   'article.unsupportedFormatHint':

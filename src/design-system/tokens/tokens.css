@@ -246,6 +246,19 @@
 
 /* ── 语义别名 ─────────────────────────────────────────────────── */
 :root {
+  /* 文章阅读偏好。只由文章详情正文消费，rem 尊重浏览器默认字号。 */
+  --reading-size-sm: 0.9375rem;
+  --reading-size-md: 1.0625rem;
+  --reading-size-lg: 1.1875rem;
+  --reading-size-md-mobile: 1rem;
+  --reading-size-lg-mobile: 1.125rem;
+  --reading-leading: 1.8;
+  --reading-leading-lg: 1.75;
+  --reading-h1: 1.5em;
+  --reading-h2: 1.375em;
+  --reading-h3: 1.175em;
+  --reading-inline-code: 0.9em;
+
   /* 表面 */
   --surface: var(--color-paper);
   --surface-raised: var(--color-paper-raised);

@@ -10,6 +10,7 @@ import '@/design-system/styles/fonts.css'
 // 手工维护、不参与 fonts.css 的生成流程，原因见该文件头注释。
 import '@/design-system/styles/code-fonts.css'
 import { SiteHeader } from '@/components/layout/site-header'
+import { readingSizeScript } from '@/lib/reading/size'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { CustomCssLinks } from '@/components/layout/custom-css-links'
 import { SocialIconStylesheets } from '@/components/layout/social-icon-stylesheets'
@@ -106,6 +107,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               "(function(){try{var s=localStorage.getItem('folio-theme');var d=s==='dark'||(s!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){}})()",
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: readingSizeScript }} />
         {/*
           语言上下文：客户端组件用它取当前语言，服务端组件仍直接 `t(locale, key)`。
           `children` 是作为 slot 传进来的，包一层 Client Component 不会让整棵树

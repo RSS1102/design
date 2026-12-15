@@ -9,6 +9,7 @@ import { AiDisclosure } from '@/components/reading/ai-disclosure'
 import { ArticleCopyright } from '@/components/reading/article-copyright'
 import { ArticleInfo } from '@/components/reading/article-info'
 import { ReadingAside } from '@/components/reading/reading-tools'
+import { ReadingSize } from '@/components/reading/reading-size'
 import { CreatedTime } from '@/components/reading/created-time'
 import { StaleBanner } from '@/components/reading/stale-banner'
 import { requireFeature } from '@/core/registry/guard'
@@ -236,10 +237,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               {/*
                 元信息是一行 flex-wrap：时间排在前、阅读数据跟在后。
                 顺序 = 创建时间 → 最后编辑 → 阅读时长 → 阅读量 → 喜欢数，
-                手机宽度下自然折成三行（时间 / 数据 / tags），桌面一行流过去。
+                字号选择靠右，空间不足时随元信息自然换行。
                 字号与分隔符不变，全部还在 `.meta` 里。
               */}
-              <div className="meta rounded-rule-top mt-7 flex flex-wrap items-center gap-x-1 border-t border-dashed border-[var(--edge)] pt-4">
+              <div className="meta rounded-rule-top mt-7 flex flex-wrap items-center gap-x-1 gap-y-2 border-t border-dashed border-[var(--edge)] pt-4">
                 <CreatedTime
                   createdAt={article.createdAt}
                   modifiedAt={article.modifiedAt}
@@ -275,6 +276,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                     })}
                   </span>
                 ) : null}
+                {rendered ? <ReadingSize locale={locale} /> : null}
               </div>
 
               {article.tags.length > 0 ? (
@@ -315,7 +317,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
             <div className="mt-10 sm:mt-12">
               {rendered ? (
-                <Prose html={rendered.html} />
+                <Prose html={rendered.html} className="prose--article" />
               ) : (
                 <div className="border border-dashed border-[var(--edge)] px-5 py-6">
                   <p className="text-small text-[var(--text-heading)]">

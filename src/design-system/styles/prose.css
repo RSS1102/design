@@ -606,3 +606,45 @@
   color: var(--text-secondary);
   cursor: help;
 }
+
+/* 文章单独选择字号。局部替换标题尺度，不改变全局 UI 和围栏代码块。 */
+.prose--article {
+  font-size: var(--reading-size-md);
+  --prose-leading: var(--reading-leading);
+  --text-title: var(--reading-h1);
+  --text-h2: var(--reading-h2);
+  --text-h3: var(--reading-h3);
+  line-height: var(--prose-leading);
+}
+
+[data-reading-size='small'] .prose--article {
+  font-size: var(--reading-size-sm);
+}
+
+[data-reading-size='large'] .prose--article {
+  font-size: var(--reading-size-lg);
+  --prose-leading: var(--reading-leading-lg);
+}
+
+@media (width < 40rem) {
+  .prose--article {
+    font-size: var(--reading-size-md-mobile);
+  }
+
+  [data-reading-size='large'] .prose--article {
+    font-size: var(--reading-size-lg-mobile);
+  }
+}
+
+.prose.prose--article :is(h4, h5, h6) {
+  font-size: inherit;
+}
+
+.prose.prose--article blockquote {
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.prose.prose--article :not(pre) > code {
+  font-size: max(var(--text-code), var(--reading-inline-code));
+}

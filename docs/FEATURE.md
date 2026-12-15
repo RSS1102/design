@@ -140,6 +140,8 @@
 
 ## 4. 内容类型
 
+Markdown 文章信息栏提供三档正文字号（−A / A / A+），默认中号。偏好存于本机 `folio:reading-size`，禁用存储时仍可在当前页切换。见 `reading-size.tsx`、`prose.css` 和 `tests/reading-size.test.tsx`。
+
 ### 4.1 文章
 
 | 功能区 | 功能项                                      | 实现状态 | 配置/API                                                                                             | 核心代码                                                                                                                     | 技术来源                              | 验证情况                                                                                                 | 备注                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
