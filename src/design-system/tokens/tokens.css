@@ -78,8 +78,8 @@
   /* 衬线只用于首屏身份名（HeroSection）。全站标题一律无衬线。 */
   --font-serif:
     'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, 'Times New Roman', serif;
-  /* 只用于首页与文章列表摘要、摘录；标题、界面和日记继续沿用各自字体。 */
-  --font-excerpt:
+  /* 只用于文章正文与文章列表摘要、摘录；标题、界面和日记继续沿用各自字体。 */
+  --font-reading:
     'Zhuque Fangsong', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia,
     'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;

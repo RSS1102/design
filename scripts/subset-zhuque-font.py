@@ -129,11 +129,11 @@ def main():
     }
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     CSS.write_text("""/*
- * Folio — 朱雀仿宋摘要专用字体（自托管，静态 Regular）。
+ * Folio — 朱雀仿宋阅读字体（自托管，静态 Regular）。
  * 来源与 SHA-256：src/assets/fonts/zhuque-fangsong/manifest.json。
  * 许可：src/assets/fonts/LICENSE-OFL-ZhuqueFangsong.txt。
  * 生成：scripts/subset-zhuque-font.py；不要手工编辑。
- * 只声明 @font-face，--font-excerpt 栈定义在 tokens.css。
+ * 只声明 @font-face，--font-reading 栈定义在 tokens.css。
  * unicode-range 按原字体实际 cmap 生成，缺字交给回退栈。
  */
 

@@ -315,7 +315,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
             <div className="mt-10 sm:mt-12">
               {rendered ? (
-                <Prose html={rendered.html} />
+                <Prose html={rendered.html} className="prose--article" />
               ) : (
                 <div className="border border-dashed border-[var(--edge)] px-5 py-6">
                   <p className="text-small text-[var(--text-heading)]">

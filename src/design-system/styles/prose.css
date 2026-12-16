@@ -2,7 +2,7 @@
  * Folio — Reading surface (`.prose`)
  *
  * 文章与日记正文的排版规则。只用语义变量，不出现色值字面量。
- * 字体分工：正文无衬线（长读更稳），标题/引用衬线（保留书卷气）。
+ * 字体分工：文章正文及引用使用阅读字体，其他页面沿用原字体。
  */
 
 .prose {
@@ -24,6 +24,11 @@
   --prose-gap: 1.35em;
   --prose-gap-wide: 1.9em;
   --prose-gap-section: 2.6em;
+}
+
+.prose--article,
+.prose.prose--article blockquote {
+  font-family: var(--font-reading);
 }
 
 .prose > * + * {

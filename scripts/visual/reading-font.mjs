@@ -1,4 +1,4 @@
-/** 首页与列表摘要的字体命中、回退与断点检查；截图与报告仅保存在本地。 */
+/** 文章正文与列表摘要的字体命中、回退与断点检查；截图与报告仅保存在本地。 */
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -34,7 +34,7 @@ try {
   for (const width of [1280, 820, 390]) {
     for (const theme of ['light', 'dark']) {
       for (const page of [
-        { key: 'home', path: '/', selector: '[data-excerpt="summary"]' },
+        { key: 'summary', path: '/posts', selector: '[data-excerpt="summary"]' },
         { key: 'posts', path: '/posts', selector: '[data-excerpt="text"]' },
         { key: 'article', path: '/posts/essay/dorm-network', selector: '.prose > p' },
       ]) {
@@ -45,7 +45,7 @@ try {
         await settle(client)
         const fonts = await fontAt(client, page.selector)
         const isZhuque = (font) => /zhuque/i.test(font.familyName) && font.isCustomFont
-        assert.equal(fonts.some(isZhuque), page.key !== 'article')
+        assert(fonts.some(isZhuque))
         const titleFonts = await fontAt(client, page.key === 'article' ? 'h1' : '.article-row h3 a')
         assert(!titleFonts.some((font) => /zhuque/i.test(font.familyName)))
         const layout = await client.evaluate(`(() => {
@@ -89,7 +89,7 @@ try {
   await fallback.send('CSS.enable')
   await fallback.send('Network.setCacheDisabled', { cacheDisabled: true })
   await fallback.send('Network.setBlockedURLs', { urls: ['*zhuque-fangsong*'] })
-  await navigate(fallback, BASE + '/', 120000)
+  await navigate(fallback, BASE + '/posts', 120000)
   await scrollTo(fallback, '[data-excerpt="summary"]')
   await settle(fallback)
   const fallbackFonts = await fontAt(fallback, '[data-excerpt="summary"]')

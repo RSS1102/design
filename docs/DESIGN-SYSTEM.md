@@ -298,14 +298,14 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 | ---------------------- | --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------ |
 | `--font-serif`（身份名） | `Noto Serif SC` | `Source Han Serif SC` → `Songti SC`（macOS）→ `SimSun`（Windows）         | `Georgia` → `Times New Roman`                                      | `serif`      |
 | `--font-sans`（界面、标题、正文）  | `Noto Sans SC`  | `PingFang SC`（macOS）→ `Hiragino Sans GB` → `Microsoft YaHei`（Windows） | `ui-sans-serif`、`-apple-system`、`Segoe UI`                       | `sans-serif` |
-| `--font-excerpt`（首页与文章列表摘要、摘录） | `Zhuque Fangsong` | `Noto Serif SC` → `Source Han Serif SC` → `Songti SC` → `SimSun` | `Georgia` → `Times New Roman` | `serif` |
+| `--font-reading`（文章正文与文章列表摘要、摘录） | `Zhuque Fangsong` | `Noto Serif SC` → `Source Han Serif SC` → `Songti SC` → `SimSun` | `Georgia` → `Times New Roman` | `serif` |
 | `--font-code`（代码内容族） | `JetBrains Mono` | `Noto Sans SC`（代码里的中文注释/字符串，与正文同一套自托管字体）        | `ui-monospace`、`SFMono-Regular`、`SF Mono`、`Menlo`、`Consolas`   | `monospace`  |
 | `--font-mono`（装饰等宽族）  | `ui-monospace`  | —                                                                         | `SFMono-Regular`、`SF Mono`、`Menlo`、`Consolas`                   | `monospace`  |
 
 **字体来源与策略**（自托管）：
 
-- UI/标题、日记与自定义页正文用 **Noto Sans SC**（可变 100–900），首屏身份名与引用用 **Noto Serif SC**（可变 200–900）。二者均为 **SIL Open Font License 1.1**。
-- **首页与文章列表摘要、摘录**使用 `--font-excerpt`（朱雀仿宋 Regular）与 `--text-body`（15px）。首页只显示一行作者摘要，空摘要不占位。文章正文保留无衬线。
+- UI/标题、日记与自定义页正文用 **Noto Sans SC**（可变 100–900），首屏身份名与非文章引用用 **Noto Serif SC**（可变 200–900）。二者均为 **SIL Open Font License 1.1**。
+- **文章正文与文章列表摘要、摘录**使用 `--font-reading`（朱雀仿宋 Regular），包含文章引用，字号与颜色沿用原有规则。
 - 朱雀采用官方 **v0.212 预览测试版**，仅静态 Regular；许可随 `src/assets/fonts/LICENSE-OFL-ZhuqueFangsong.txt` 分发。上游仍处于测试阶段，缺字与加载失败回退到 Noto Serif SC。`reading-fonts.css` 只声明字体，不替换全站 `--font-serif`。
 - 朱雀 WOFF2 由 `scripts/subset-zhuque-font.py` 离线生成：先校验官方 ZIP 的 SHA-256，以 Noto Sans 分片作为分组配方，与朱雀真实 cmap 取交集并补齐余下字符；互不重叠的 `unicode-range` 只声明实际收录码位。来源、文件字节数与哈希见 `zhuque-fangsong/manifest.json`。不预加载全部字体，无运行期或构建期第三方字体请求。
 - Noto 字体文件来自 Google Fonts 官方 CSS 接口分发的 WOFF2 切片，抓取后随仓库托管；**运行期不产生第三方字体请求**。
@@ -317,7 +317,7 @@ src/features/*/[component].css           ← 组件专属样式（当前：frien
 
 规则：
 
-- **标题与界面无衬线**；首页与文章列表摘要、摘录使用朱雀仿宋，日记与自定义页正文保持无衬线。首屏身份名与友链明信片继续使用原衬线栈。
+- **标题与界面无衬线**；文章正文与文章列表摘要、摘录使用朱雀仿宋，日记与自定义页正文保持无衬线。首屏身份名与友链明信片继续使用原衬线栈。
 - 标题字重统一 **600**（`globals.css` 的 h1–h6 与 `.prose` 标题），层级靠字号与颜色，不靠加粗。
 - 中文标题不额外加字距；大标题的负字距全部来自 `--text-*--letter-spacing`。
 - **标题字号与行高必须成对消费**：`text-pageheading` / `text-headline` 同时给出 font-size、line-height、letter-spacing，禁止 `text-[calc(...)] leading-[...]` 自算组合。
@@ -555,7 +555,7 @@ Frost 的去向：`--color-frost` 不再以 RGB 三元组形式服务玻璃 tint
 | `SiteFooter`                                 | `layout/site-footer.tsx`                    | 上部 Shiro 分类导航（`footer.linkSections`：分类名 › 链接）；下部——年份 + 衬线名字 + 签名 / Powered by Mix Space & Design + ICP，语言与主题自成一组；窄屏两列且内容逐行居中（ICP 与实时绑成同排）、桌面左右两区。`｜` 统一用 `.footer-sep`                                                                                                                             |
 | `Container`                                  | `ui/container.tsx`                          | `prose / wide / narrow / note-nav` 四档；`note-nav` 用日记三列版心加两侧页边距，避免左右导航轨溢出版心                                                                                                                                                                                                 |
 | `PageHeader`                                 | `ui/page-header.tsx`                        | kicker（短横线 + 12px）+ Display 标题 + 摘要 + meta                                                                                                                                                                                                                                         |
-| `ArticleRow`                                 | `features/articles/...`                     | 标题 `text-rowtitle`（18px 固定档），hover 变 `--accent-strong`；`/posts` 与分类结果页共用无边框间距列表，完整变体展示日期、分类/标签/阅读数、官方摘要及可选的一行正文概览（`withExcerpt`）；minimal 变体显示标题、日期及可选的一行作者摘要，作首页单列索引行（≥sm 日期贴右缘同基线）                       |
+| `ArticleRow`                                 | `features/articles/...`                     | 标题 `text-rowtitle`（22px 固定档），hover 变 `--accent-strong`；`/posts` 与分类结果页共用无边框间距列表，完整变体展示日期、分类/标签/阅读数、官方摘要及可选的一行正文概览（`withExcerpt`）；minimal 变体只留标题 + 日期，作首页单列索引行（≥sm 日期贴右缘同基线）                       |
 | `ExploreTabs` / `ArchiveFilter` / `ArchiveSection` | `features/explore/...`                 | 主导航为「归档 / 标签 / 分类」同一行，搜索图标位于横线右上；归档筛选由四张独立彩色便签组成（不包成一块卡片），挂在线下，顶边圆角压在线内；各自 hover / focus 时向下抽出，文字始终完整可见；年份索引为可横向滑动的胶囊；列表元信息按 `MM-DD · 类型` 展示，年份区块之间用虚线分隔                                                                                                                                      |
 | `ReadingProgressRing` | `ui/reading-progress.tsx` | 环形阅读进度（14px，对齐 Shiro ReadIndicator）。挂载在桌面侧栏目录标题行右侧，**只读、不可点击**——进度是展示，回顶是动作，两者解耦。`useReadingProgress` 订阅 rAF 合帧读取真实滚动位置、不做插值。百分比在环外右侧，`tabular-nums` 防换位抖动，填充 `--accent` / 底 `--edge`、`stroke-linecap: round`。**注意 `.page-enter`（template.tsx）的动画 transform 驻留会劫持 fixed 后代的包含块——内容流里的浮层必须 portal 到 body（`DonateLayer` 同此）** |
 | `BackToTop` | `ui/back-to-top.tsx` | 回到顶部按钮：纯「图标 + 文字」单行（`i-mingcute-arrow-up-circle-line`），**不嵌进度**——进度环由 `ReadingProgressRing` 独立承载（Shiro 同款：进度展示与回顶入口是两个元素）。`prefers-reduced-motion` 下退化为瞬时跳转 |

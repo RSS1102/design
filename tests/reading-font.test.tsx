@@ -57,18 +57,22 @@ describe('朱雀阅读字体：资源完整性与缺字回退', () => {
     expect(read('assets/fonts/LICENSE-OFL-ZhuqueFangsong.txt')).toContain(
       'SIL OPEN FONT LICENSE Version 1.1',
     )
-    const stack = themeValues().get('--font-excerpt')!
+    const stack = themeValues().get('--font-reading')!
     expect(stack).toMatch(/^'Zhuque Fangsong',\s*'Noto Serif SC'/)
     expect(stack).toMatch(/serif$/)
   })
 
-  it('正文不使用摘要字体', () => {
-    expect(read('design-system/styles/prose.css')).not.toContain('--font-excerpt')
+  it('文章正文启用阅读字体，日记和自定义页面保持原样', () => {
+    expect(read('app/posts/[category]/[slug]/page.tsx')).toContain('className="prose--article"')
+    for (const path of ['app/notes/[nid]/page.tsx', 'app/[slug]/page.tsx']) {
+      expect(read(path)).not.toContain('prose--article')
+    }
+    expect(read('design-system/styles/prose.css')).toContain('font-family: var(--font-reading)')
     expect(read('app/layout.tsx')).toContain("import '@/design-system/styles/reading-fonts.css'")
   })
 })
 
-describe('首页摘要：真实数据、空值与作用域', () => {
+describe('文章列表与首页字体作用域', () => {
   const article: Article = {
     id: 'font-preview',
     title: '字体标题保持无衬线',
@@ -86,21 +90,9 @@ describe('首页摘要：真实数据、空值与作用域', () => {
     isPinned: false,
   }
 
-  it('首页显示一行阅读字体摘要，保留标题与日期字体', () => {
+  it('首页仍只显示标题和日期', () => {
     const { container } = render(<ArticleRow article={article} timeZone="UTC" minimal />)
-    const summary = container.querySelector('[data-excerpt="summary"]')!
-    expect(summary.textContent).toBe(article.summary)
-    expect(summary.classList.contains('font-excerpt')).toBe(true)
-    expect(summary.classList.contains('line-clamp-1')).toBe(true)
-    expect(container.querySelector('h3')?.classList.contains('font-sans')).toBe(true)
     expect(container.querySelector('time')).not.toBeNull()
-    expect(container.querySelector('[data-excerpt="text"]')).toBeNull()
-  })
-
-  it.each([null, '', '  '])('首页空摘要 %j 不渲染占位，也不取正文替代', (summary) => {
-    const { container } = render(
-      <ArticleRow article={{ ...article, summary }} timeZone="UTC" minimal />,
-    )
     expect(container.querySelector('[data-excerpt]')).toBeNull()
   })
 
@@ -108,8 +100,8 @@ describe('首页摘要：真实数据、空值与作用域', () => {
     const { container } = render(<ArticleRow article={article} timeZone="UTC" withExcerpt />)
     for (const kind of ['summary', 'text']) {
       const row = container.querySelector(`[data-excerpt="${kind}"]`)
-      expect(row?.classList.contains('font-excerpt')).toBe(true)
-      expect(row?.classList.contains('text-body')).toBe(true)
+      expect(row?.classList.contains('font-reading')).toBe(true)
+      expect(row?.classList.contains('text-small')).toBe(true)
     }
     expect(container.querySelector('h3')?.classList.contains('font-sans')).toBe(true)
   })
